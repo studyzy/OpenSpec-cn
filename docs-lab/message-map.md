@@ -54,4 +54,5 @@
 | 当 OpenSpec 没按预期工作时，用户应怎么办？ | [Help › Troubleshooting](help/troubleshooting.md)，然后 [Help › FAQ](help/faq.md) | Skeleton |
 | 用户去哪里求助或报告 bug？ | [Help › Troubleshooting](help/troubleshooting.md) 的 Getting help | Skeleton |
 | 用户应如何迁移离开遗留的 `/openspec:*` 命令？ | [Help › Migration](help/legacy/migration.md) | Skeleton |
+| 用户在哪里可以找到社区 schema 示例与项目，或提交自己的？ | [Community](community/index.md) | Answered |
 | 脚本或 CI 如何以编程方式驱动 CLI？ | 按决策站外：仓库侧贡献者文档，见 [sources.md](sources.md) | Off-site |

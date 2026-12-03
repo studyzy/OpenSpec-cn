@@ -30,7 +30,7 @@ const APPLY_GUARDRAIL =
   '在修订计划后停止，并指出它要求的任何代码更改';
 
 const ARCHIVE_HANDOFF =
-  '建议用 `openspec-cn archive "<name>"` 归档';
+  '审查已完成的工作，然后询问是否归档此变更';
 
 const INTENT_CHANGE_GUARDRAIL =
   '请求一个不同的未使用名称，并建议改用 `openspec-cn new change "<new-change-name>"`';

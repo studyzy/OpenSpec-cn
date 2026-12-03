@@ -25,6 +25,14 @@
 - 让 Agent 了解这个项目的特定约定：在 `openspec/config.yaml` 的 `context` 下加一行简短说明。只有在用户认可措辞后才修改文件。
 - 查看或修改制品工作流：`openspec-cn schemas` 列出所有 schema，`openspec-cn templates` 显示每个制品的模板来自哪里。
 
+### 配置检查与动作
+
+在项目的 `openspec/config.yaml` 或所选 store 的配置中设置 `lifecycle`。在 `actions` 下用 `instructions` 以及可选的 `title` 和 `description` 定义每个动作。在 `triggers` 下添加 `on`、`action`（动作 ID）和 `mode`。
+
+根据希望动作运行的时机选择 `on`：创建用 `change.create.before` 或 `change.create.completed`，实施用 `change.apply.before` 或 `change.apply.completed`，归档用 `change.archive.before` 或 `change.archive.completed`。创建完成发生在第一个规划制品之前。用 `auto` 自动运行动作，或用 `suggest` 先询问。
+
+保留已有的 actions 和 triggers。修改前先与用户确认拟议的配置。用 `openspec-cn lifecycle actions` 校验；若选定了 store，加上 `--store <id>`。
+
 ## Stores
 
 store 是注册在本机上的、独立于代码仓库的 OpenSpec 仓库，用于存放代码之外的 specs。`openspec-cn store --help` 列出它的命令。大多数命令都接受 `--store <id>`，以便在 store 而非当前项目中工作。

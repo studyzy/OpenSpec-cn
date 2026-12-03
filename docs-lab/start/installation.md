@@ -102,11 +102,13 @@ deno install --global \
 
 ### Nix
 
-OpenSpec 仓库附带一个 Nix flake。把它安装到你的 profile。在终端中执行：
+OpenSpec 仓库附带一个 Nix flake。把它添加到你的 profile。在终端中执行：
 
 ```bash
-nix profile install github:studyzy/OpenSpec-cn
+nix profile add github:studyzy/OpenSpec-cn
 ```
+
+如果 `add` 不可用，改用 `nix profile install github:studyzy/OpenSpec-cn`。
 
 或者先不安装，直接运行一次：
 
@@ -223,11 +225,14 @@ openspec-cn version
 openspec-cn update
 ```
 
-当有更新的 CLI 发布时，[`openspec-cn update`](../reference/cli.md#openspec-update) 会提示你，并且可以替你安装；那次升级每台机器只发生一次。每次运行都会刷新你的 skills，它们不会自行更新。使用全局 skills 时，从任意目录运行一次就够了，它会打印 `✓ The 7 skills for this machine are up to date (v2.1.0)`。skills 保留在项目中时，请在每个项目里运行；一个最新的项目会打印 `✓ All 2 tool(s) up to date (v2.1.0)`。
+[`openspec-cn update`](../reference/cli.md#openspec-update) 会检查是否有更新的 CLI 版本，并可以替你安装。它还会刷新你的 skills，skills 不会自行更新。
+
+- **全局 skills**：在项目之外运行一次 `openspec-cn update`。
+- **项目级 skills**：在每个保留自己 skills 的项目中运行 `openspec-cn update`。
 
 
 > [!WARNING]
-> 使用独立安装（standalone）的，运行 `openspec-cn install` 原地替换你的副本；`openspec-cn update` 会在有新版本时告诉你。在 Homebrew 上，运行 `brew upgrade openspec`。在 Deno 上，重新执行[Deno 安装](#deno)时要加 `-f`；不加它不会覆盖已安装的命令。在 Nix 上，使用 `nix profile upgrade openspec`。
+> 使用独立安装（standalone）的，运行 `openspec-cn install` 原地替换你的副本；`openspec-cn update` 会在有新版本时告诉你。在 Homebrew 上，运行 `brew upgrade openspec-cn`。在 Deno 上，重新执行[Deno 安装](#deno)时要加 `-f`；不加它不会覆盖已安装的命令。在 Nix 上，使用 `nix profile upgrade openspec-cn`。
 
 > [!NOTE]
 > 全局 npm 安装归属于某个特定的 Node 安装。用 nvm 切换 Node 版本时 `openspec-cn` 命令不会跟过来，所以要在新版本下重新安装。
@@ -248,7 +253,7 @@ openspec-cn completion uninstall
 npm uninstall -g @studyzy/openspec-cn
 ```
 
-在 Homebrew 上：`brew uninstall openspec`。在 Deno 上：`deno uninstall --global openspec-cn`。在 Nix 上：`nix profile remove openspec`。你的 shell 应该再也找不到 `openspec-cn` 了。
+在 Homebrew 上：`brew uninstall openspec-cn`。在 Deno 上：`deno uninstall --global openspec-cn`。在 Nix 上：`nix profile remove openspec-cn`。你的 shell 应该再也找不到 `openspec-cn` 了。
 
 **3. 删除剩下的部分，或者保留。**
 

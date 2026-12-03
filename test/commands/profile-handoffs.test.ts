@@ -55,9 +55,9 @@ describe('profile handoff CLI regressions (#1734)', () => {
         expect(content, file).not.toContain('Stale handoff');
         expect(content, file).not.toMatch(/\/opsx:|\[\[opsx:/);
         // The router's table names every skill, and the line under it says
-        // what to do when one is not installed.
+        // what to do when one is unavailable.
         if (path.basename(path.dirname(file)) === 'openspec') {
-          expect(content, file).toContain('如果该行对应的 skill 未安装');
+          expect(content, file).toContain('如果所需的 skill 不可用');
           continue;
         }
         for (const line of content.split('\n')) {

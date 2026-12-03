@@ -22,7 +22,7 @@ describe('archive target check (#2276)', () => {
       const stop = step.indexOf('已存在，在写入任何主 spec 之前停止');
       const firstSync = step.indexOf('"立即同步');
       const recheck = step.indexOf('现在再次检查归档目标。');
-      const syncWrites = step.indexOf('在所选同步写入任何主 spec 之前');
+      const syncWrites = step.indexOf('**仅当选择了同步时**');
 
       expect(check, label).toBeGreaterThanOrEqual(0);
       expect(stop, label).toBeGreaterThan(check);

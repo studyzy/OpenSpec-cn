@@ -255,7 +255,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
   },
   {
     name: 'instructions',
-    description: '输出制品、apply 或 archive 的增强指令',
+    description: '输出制品、create、apply 或 archive 的增强指令',
     acceptsPositional: true,
     positionals: [{ name: 'artifact', optional: true }],
     flags: [
@@ -271,6 +271,26 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       },
       COMMON_FLAGS.json,
       COMMON_FLAGS.store,
+    ],
+  },
+  {
+    name: 'lifecycle',
+    description: '查看为工作流钩子配置的生命周期动作',
+    flags: [],
+    subcommands: [
+      {
+        name: 'actions',
+        description: '按钩子列出生命周期动作（只读；不执行任何操作）',
+        flags: [
+          {
+            name: 'at',
+            description: '按触发器顺序显示单个钩子的动作',
+            takesValue: true,
+          },
+          COMMON_FLAGS.json,
+          COMMON_FLAGS.store,
+        ],
+      },
     ],
   },
   {

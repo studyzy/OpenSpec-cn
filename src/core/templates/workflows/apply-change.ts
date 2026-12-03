@@ -67,12 +67,13 @@ ${PROJECT_ROOT_GUARD}
    - 可选的 \`context\`：来自所选根路径的当前必需项目指令输入
    - 可选的 \`operationGuidance\`：当前 apply 的建议性指导
    - \`missingArtifacts\`（存在时）：没有输出的必需制品 ID
+   - 可选的 \`lifecycle\`（\`before\`、\`completed\`、\`handling\`）或 \`lifecycleError\`：本次运行的项目生命周期动作。较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。
 
    **处理状态：**
-   - 若 \`state: "blocked"\`：显示消息并暂停实现。
+   - 若 \`state: "blocked"\`：显示消息并暂停实现。跳过生命周期动作。
      - 若 \`missingArtifacts\` 非空：${BLOCKED_STATE_HANDOFF}
      - 否则，遵循 CLI 指令从现有规划制品创建或修复 schema 配置的跟踪文件。在受阻时不要假设另一个制品已就绪，也不要开始实现。
-   - 若 \`state: "all_done"\`：报告所有跟踪的任务已完成，并建议在归档前根据情况进行审查或验证
+   - 若 \`state: "all_done"\`：报告所有跟踪的任务已完成，并建议在归档前根据情况进行审查或验证。跳过 \`lifecycle.before\`。若 \`lifecycle.completed\` 存在，先读取所有 \`contextFiles\` 路径，再按照 \`lifecycle.handling\` 处理它。若 \`lifecycleError\` 存在，报告它并结束。
    - 否则：继续实现
 
    将 \`context\` 视为必需的提示级输入。阅读并考虑它，在实现时应用相关的项目事实、约定和约束。将 \`operationGuidance\` 视为可选的补充建议。阅读并考虑每个条目，遵循适用且与内置工作流兼容的条目。
@@ -87,6 +88,10 @@ ${PROJECT_ROOT_GUARD}
    - 其他 schema：遵循 CLI 输出的 contextFiles
 
    不要将 \`context\` 或 \`operationGuidance\` 逐字复制到实现文件或规划制品中，除非用户单独要求该内容。
+
+   准备实现时，在每次开始或恢复时、进行任何编辑之前执行一次：
+   - 若 \`lifecycleError\` 存在：报告其 \`issues\` 和 \`fix\`，并在进行任何编辑前停止。
+   - 若 \`lifecycle.before\` 存在：按照 \`lifecycle.handling\` 处理它。
 
 5. **展示当前进度**
 
@@ -107,6 +112,8 @@ ${PROJECT_ROOT_GUARD}
    - 重新运行 apply 指令，确认该任务已完成且进度发生变化
    - 继续下一个任务
 
+   在这些重新运行中忽略 \`lifecycle\` 和 \`lifecycleError\`。生命周期动作仅来自步骤 3 的读取。
+
    **暂停条件：**
    - 任务不清晰 → 请求澄清
    - 实现揭示设计问题 → 建议更新产出物
@@ -119,8 +126,8 @@ ${PROJECT_ROOT_GUARD}
    展示：
    - 本次会话完成的任务
    - 总体进度："N/M 个任务已完成"
-   - 若全部完成：报告跟踪的任务已完成，并建议在归档前根据情况进行审查或验证
-   - 若暂停：解释原因并等待指导
+   - 若全部完成（最新的 apply 响应在有任务跟踪的 schema 上为 \`state: "all_done"\`，或在无任务跟踪的 schema 上实现完成且未暂停）：报告完成，并建议在归档前根据情况进行审查或验证。然后，若步骤 3 中的 \`lifecycle.completed\` 存在，按照 \`lifecycle.handling\` 处理它一次。若 \`lifecycleError\` 存在，报告它并结束。
+   - 若暂停：解释原因并等待指导。不要处理 \`lifecycle.completed\`。
 
 **实现期间输出**
 
@@ -190,6 +197,9 @@ ${PROJECT_ROOT_GUARD}
 - 考虑每个 guidance 条目；解释任何不适用或冲突的建议
 - 不要将运行时 context 或 operation guidance 复制到实现文件或规划制品中
 - 保留 CLI 控制的 blocked/ready/all-done 行为和完成标准
+- 生命周期动作仅取自步骤 3 的读取，绝不取自 \`openspec-cn lifecycle actions\`
+- 在编辑前处理 \`lifecycle.before\` 一次，并在 Apply 完成实现时处理 \`lifecycle.completed\` 一次（在有任务跟踪的 schema 上为 \`state: "all_done"\`，或在无任务跟踪的 schema 上完成且未暂停后），绝不在受阻或暂停时处理
+- 某个动作要做什么（包括暂停等待输入）来自它自身的 \`instructions\`
 
 **流畅工作流集成**
 

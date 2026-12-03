@@ -155,7 +155,12 @@ openspec-cn update --dry-run # 列出更新会改动什么，但不做任何改�
 
 在终端中运行 update，可以把已有项目切换到全局 skills。按 Enter 保留项目级 skills。维护者提交移除后，队友在各自的检出中运行 update 以设置他们的工具。无终端的运行保持当前范围。
 
-update 会找到 init 配置的工具，并把它们生成的文件与 CLI 的版本比较。它从当前运行的 CLI 刷新已安装的指令，降级后也是如此；待处理的全局刷新会在 dry-run 计划中作为一条提示出现。当存在更新的 OpenSpec 版本时，它会先提议升级 CLI，然后用升级后的版本重新运行。设置 `OPENSPEC_NO_UPDATE_CHECK=1` 可跳过该检查。
+update 会把 skills 刷新为与你当前运行的 OpenSpec 版本一致，降级后也是如此。
+
+- **项目级 skills**：在项目中运行 `openspec-cn update`。全局 skills 保持不变。
+- **全局 skills**：在项目之外、或在使用全局 skills 的项目中运行 `openspec-cn update`。
+
+如果全局 skills 需要更新，项目内的 update 会告诉你如何更新它们。dry-run 计划会列出任何计划中的全局 skill 更新。设置 `OPENSPEC_NO_UPDATE_CHECK=1` 可跳过 CLI 升级提议。
 
 **参数**
 
@@ -1017,6 +1022,10 @@ exit $validationExit
 ## openspec-cn archive
 
 把已完成的变更移入归档并更新主 specs。
+
+与 AI Agent 协作时，请使用 [archive skill](skills.md#openspec-archive-change)。CLI 采用固定的合并规则，可能会拒绝那些 skill 能结合上下文协调处理的 spec 变更。
+
+**维护模式：** 我们会修复确定性合并实现中的缺陷，但不打算新增合并功能。现有 CLI 工作流继续受支持。我们打算替换合并实现，并会在做出破坏性变更之前为脚本和 CI 提供迁移路径。见 [#2033](https://github.com/Fission-AI/OpenSpec/issues/2033)。
 
 ```bash
 openspec-cn archive add-rate-limit -y                # 归档一个变更，合并其增量

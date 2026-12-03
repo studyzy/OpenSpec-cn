@@ -70,4 +70,4 @@ OpenSpec 其实不是关于单次会话的共享计划，而是关于让较大�
 - 所有 `openspec schema` 子命令以及 `openspec schemas`/`templates` 都使用 process.cwd() 且不接受 --store；从子目录运行时它们静默地什么都看不到，与根目录解析的命令不同（schema.ts:383/485/634/768）。
 - `suggestSchemas` 模糊"你是不是想找"辅助函数存在，但没有接入任何东西（project-config.ts:420）。
 
-文档后续事项：社区 schema 目录只存在于遗留的 docs/customization.md（#community-schemas）；customize/schemas.md 在 GitHub 上链接到它。当旧 docs 目录退役时，该目录需要一个 docs-lab 归宿。
+已解决：`community/index.md` 承载 schema 示例与项目列表。遗留的目录与 `customize/schemas.md` 都链接到该页面。

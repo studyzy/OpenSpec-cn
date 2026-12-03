@@ -7,12 +7,8 @@
 import type { SkillTemplate, CommandTemplate } from '../types.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
+import { CREATE_PROJECT_CHECK, CREATE_BEFORE_CHECKPOINT, CREATE_COMPLETED_CHECKPOINT } from './create-checkpoint.js';
 
-/**
- * The tutorial names other workflows throughout. Which of them exist depends
- * on the profile, but the text is the same for every profile, so each mention
- * says what to do when that skill is not installed.
- */
 const EXPLORE_MODE_NOTE =
   '在实现变更之前，用探索把问题想透。';
 
@@ -193,6 +189,8 @@ ${EXPLORE_MODE_NOTE}
 
 ## 阶段 4：创建变更
 
+若用户正在继续一个已有变更，请跳过本阶段，用它的状态续上教程。
+
 **解释：**
 \`\`\`
 ## 创建变更
@@ -202,26 +200,18 @@ OpenSpec 中的 "变更" 是围绕一项工作所有思考和规划的容器。�
 让我为我们的任务创建一个。
 \`\`\`
 
-**做：** 用推导的 kebab-case 名称创建变更：
+**做：** ${CREATE_PROJECT_CHECK}
+
+${CREATE_BEFORE_CHECKPOINT}
+
+用推导的 kebab-case 名称创建变更：
 \`\`\`bash
-openspec-cn new change "<derived-name>"
+openspec-cn new change "<name>"
 \`\`\`
 
-**展示：**
-\`\`\`
-已创建：<changeRoot from status JSON>
+${CREATE_COMPLETED_CHECKPOINT}
 
-文件夹结构：
-\`\`\`
-<changeRoot>/
-├── proposal.md    ← 我们为什么做这个（空的，我们将填充）
-├── design.md      ← 我们怎么构建（空的）
-├── specs/         ← 详细需求（空的）
-└── tasks.md       ← 实现清单（空的）
-\`\`\`
-
-现在让我们填写第一个产出物——proposal。
-\`\`\`
+**展示：** 运行 \`openspec-cn status --change "<name>" --json\`。向用户展示新的 \`changeRoot\` 及其 \`.openspec.yaml\`。用 schema 的制品列表说明规划期间将创建哪些文件。
 
 ---
 
@@ -438,28 +428,11 @@ Design 捕获我们**怎么**构建它——技术决策、权衡、方法。
 现在我们实现每个任务，边做边勾选。我将宣布每个任务并偶尔说明 specs/design 如何影响了方法。
 \`\`\`
 
-**做：** 对每个任务：
+**做：** 对本变更及所选定的 store，遵循已安装的 \`/opsx:apply\` 工作流。在它工作过程中，宣布每个任务，并简要指出哪里由某条 spec 或设计决定指导了实现。
 
-1. 宣布："正在处理任务 N：[描述]"
-2. 在代码库中实现变更
-3. 自然地引用 specs/design："Spec 说 X，所以我做 Y"
-4. 在 tasks.md 中标记完成：\`- [ ]\` → \`- [x]\`
-5. 简要状态："✓ 任务 N 完成"
+若 Apply 暂停或被阻塞，展示它停下的位置并等待。若 Apply 不可用，告诉用户如何用 \`openspec-cn config profile\` 和 \`openspec-cn update\` 启用它，并在此暂停教程。
 
-保持讲解轻松——不要过度解释每一行代码。
-
-所有任务后：
-
-\`\`\`
-## 实现完成
-
-所有任务完成：
-- [x] 任务 1
-- [x] 任务 2
-- [x] ...
-
-变更已实现！还有一步——让我们归档它。
-\`\`\`
+Apply 报告完成后，总结工作并引出归档。
 
 ---
 
@@ -469,31 +442,23 @@ Design 捕获我们**怎么**构建它——技术决策、权衡、方法。
 \`\`\`
 ## 归档
 
-变更完成后，我们归档它。归档路径从 \`planningHome.changesDir\` 和日期派生。
+变更完成后，我们将其归档。归档工作流会提议把它的 spec 更新合并进主 specs，然后把变更移入归档文件夹。
 
 归档的变更成为你项目的决策历史——你随时可以稍后找到它们以理解某东西为什么那样构建。
 \`\`\`
 
-**做：** 归档变更（\`--yes\` 回答确认提示，你无法从工具调用中回答）：
-\`\`\`bash
-openspec-cn archive "<name>" --yes
-\`\`\`
-
-**展示：**
-\`\`\`
-已归档到：\`<planningHome.changesDir>/archive/<target-name>/\`（目标名称前面加上今天的日期，除非名称已以 \`YYYY-MM-DD-\` 前缀开头 — 则保持原样，不加第二个日期）
-
-变更现在是你项目历史的一部分。代码在你的代码库中，决策记录已保存。
-\`\`\`
+**做：** 用 \`/opsx:archive\` 工作流归档该变更。总结结果，若变更仍处于开启状态则说明还剩下什么。若该 skill 不可用，说明如何用 \`openspec-cn config profile\` 添加它，再运行 \`openspec-cn update\`。不要用其他方式归档。
 
 ---
 
 ## 阶段 11：回顾与下一步
 
+总结已完成的步骤并说明还剩下什么，以下面的示例为参考。
+
 \`\`\`
 ## 恭喜！
 
-你刚完成了一个完整的 OpenSpec 周期：
+你刚走完了一遍 OpenSpec 周期：
 
 1. **Explore** - 思考问题
 2. **New** - 创建变更容器

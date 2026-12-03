@@ -165,13 +165,12 @@ openspec-cn init
 完整文档见 **[openspec.dev/docs](https://openspec.dev/docs)**。
 
 → **[快速入门](https://openspec.dev/docs/quickstart)**：你的第一个变更，从开始到完成<br>
-→ **[配置你的项目](https://openspec.dev/docs/setup)**：`openspec init` 安装了什么<br>
+→ **[配置你的项目](https://openspec.dev/docs/setup)**：`openspec-cn init` 安装了什么<br>
 → **[CLI](https://openspec.dev/docs/cli)**：终端参考手册<br>
 → **[支持的工具](https://openspec.dev/docs/supported-tools)**：工具集成与安装路径<br>
 → **[自定义](https://openspec.dev/docs/customize)**：profile、项目配置与 schema<br>
 → **[Stores](https://openspec.dev/docs/stores)**：在独立仓库中规划，团队共享（Beta）<br>
-→ **[社区展示](docs/community.md)**：基于 OpenSpec 构建的项目与资源
-
+→ **[社区](https://openspec.dev/docs/community)**：自定义 schema 示例与基于 OpenSpec 构建的项目
 
 ## 社区 Schema
 

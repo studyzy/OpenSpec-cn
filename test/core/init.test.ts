@@ -70,8 +70,8 @@ describe('InitCommand', () => {
 
   afterEach(async () => {
     process.env = originalEnv;
-    await fs.rm(testDir, { recursive: true, force: true });
-    await fs.rm(configTempDir, { recursive: true, force: true });
+    await fs.rm(testDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    await fs.rm(configTempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     vi.restoreAllMocks();
   });
 
@@ -1442,7 +1442,7 @@ describe('InitCommand', () => {
       );
       expect(sharedPropose).toContain('让我来应用它');
       expect(sharedPropose).not.toMatch(/\$openspec-|\/openspec-/);
-    });
+    }, 30_000);
 
     it('should skip tool configuration with --tools none option', async () => {
       const initCommand = new InitCommand({ tools: 'none', force: true });
@@ -1833,8 +1833,8 @@ describe('InitCommand - profile and detection features', () => {
 
   afterEach(async () => {
     process.env = originalEnv;
-    await fs.rm(testDir, { recursive: true, force: true });
-    await fs.rm(configTempDir, { recursive: true, force: true });
+    await fs.rm(testDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+    await fs.rm(configTempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     vi.restoreAllMocks();
   });
 

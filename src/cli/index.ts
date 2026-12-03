@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { existsSync, promises as fs } from 'fs';
 import type { ArchiveOptions } from '../core/archive.js';
+import type { LifecycleActionsOptions } from '../commands/lifecycle.js';
 import { registerSpecCommand } from './commands/spec.js';
 import { registerConfigCommand } from './commands/config.js';
 import { registerSchemaCommand } from './commands/schema.js';
@@ -616,6 +617,10 @@ changeCmd
 program
   .command('archive [change-name]')
   .description('归档已完成的变更并更新主规范')
+  .addHelpText(
+    'after',
+    "\n与 AI agent 协作时，请使用归档 skill。CLI 的确定性 spec 合并已进入维护模式。现有 CLI 工作流仍然受支持。\n参见 https://github.com/Fission-AI/OpenSpec/issues/2033。"
+  )
   .option('-y, --yes', '跳过确认提示')
   .option('--skip-specs', '跳过规范更新操作（适用于基础设施、工具或纯文档变更）')
   .option('--no-validate', '跳过验证（不推荐，需确认）')
@@ -815,7 +820,7 @@ program
 // Instructions command
 program
   .command('instructions [artifact]')
-  .description('输出制品、apply 或 archive 的增强指令')
+  .description('输出制品、create、apply 或 archive 的增强指令')
   .option('--change <id>', '变更名称')
   .option('--schema <name>', 'Schema 覆盖（从 config.yaml 自动检测）')
   .option('--json', '以 JSON 格式输出')
@@ -823,10 +828,18 @@ program
   .addOption(hiddenStorePathOption())
   .action(async (artifactId: string | undefined, options: InstructionsOptions) => {
     try {
-      const { applyInstructionsCommand, archiveInstructionsCommand, instructionsCommand } =
-        await import('../commands/workflow/instructions.js');
+      const {
+        applyInstructionsCommand,
+        archiveInstructionsCommand,
+        createInstructionsCommand,
+        instructionsCommand,
+      } = await import('../commands/workflow/instructions.js');
       // Workflow instruction surfaces are reserved command branches, not artifacts.
-      if (artifactId === 'apply') {
+      // `create` takes no --change or --schema, so with either flag it stays an
+      // artifact read (custom schemas may define an artifact named `create`).
+      if (artifactId === 'create' && !options.change && !options.schema) {
+        await createInstructionsCommand(options);
+      } else if (artifactId === 'apply') {
         await applyInstructionsCommand(options);
       } else if (artifactId === 'archive') {
         await archiveInstructionsCommand(options);
@@ -835,6 +848,32 @@ program
       }
     } catch (error) {
       await failWithError(error, { enabled: options.json, fallbackCode: 'change_error' });
+      process.exit(1);
+    }
+  });
+
+// Lifecycle command group
+const lifecycleCmd = program
+  .command('lifecycle')
+  .description('查看为工作流钩子配置的生命周期动作');
+
+lifecycleCmd
+  .command('actions')
+  .description('按钩子列出生命周期动作（只读；不执行任何操作）')
+  .option('--at <hook>', '按触发器顺序显示单个钩子的动作')
+  .option('--json', '以 JSON 格式输出')
+  .option('--store <id>', STORE_OPTION_DESCRIPTION)
+  .addOption(hiddenStorePathOption())
+  .action(async (options: LifecycleActionsOptions) => {
+    try {
+      const { lifecycleActionsCommand } = await import('../commands/lifecycle.js');
+      await lifecycleActionsCommand(options);
+    } catch (error) {
+      await failWithError(error, {
+        enabled: options.json,
+        payload: options.at !== undefined ? { hook: options.at } : undefined,
+        fallbackCode: 'lifecycle_error',
+      });
       process.exit(1);
     }
   });

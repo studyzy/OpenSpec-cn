@@ -18,7 +18,8 @@
 | editing-changes.md | `guides/change-course.md` |
 | team-workflow.md | `guides/teams.md` |
 | examples.md | 停放：`guides/examples.md` 骨架在出现真实归档变更前保持不进入索引与同步配置（见 README TODOs） |
-| customization.md | `customize/project-config.md` + `customize/schemas.md` + `customize/overview.md`（决策阶梯）· schema.yaml 字段到 `reference/schemas/schema-yaml.md` |
+| community.md | `community/index.md`（开源项目与提交指引） |
+| customization.md | `customize/project-config.md` + `customize/schemas.md` + `customize/overview.md`（决策阶梯）· schema.yaml 字段到 `reference/schemas/schema-yaml.md` · 社区目录到 `community/index.md` |
 | multi-language.md | `customize/project-config.md` §context 中的"另一种语言"说明 |
 | stores-beta/user-guide.md | `multi-repo/stores.md` · worksets 章节到 `multi-repo/worksets.md` |
 | commands.md | `reference/skills.md`（移除遗留 `/openspec:*` 章节） |
@@ -36,4 +37,4 @@
 
 ## 切换
 
-将 `website/docs.sync.config.mjs` 指向此处，在 `website/public/_redirects` 中添加旧到新的重定向，并验证 `llms.txt` / `llms-full.txt` / 逐页 markdown 路由。`docs/` 保持原位、不动。站点只是停止读取它。
+将 `website/docs.sync.config.mjs` 指向此处，在 `website/public/_redirects` 中添加旧到新的重定向，并验证 `llms.txt` / `llms-full.txt` / 逐页 markdown 路由。`docs/` 保持原位。迁移后的社区目录包含指向其新归宿的链接；其余遗留页面保持不动。站点不再读取它们。

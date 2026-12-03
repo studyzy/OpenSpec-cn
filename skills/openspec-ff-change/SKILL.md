@@ -11,7 +11,7 @@ metadata:
 
 快速推进产出物创建 - 一次性生成开始实现所需的所有内容。
 
-**存储选择：** 若用户指定了一个存储（存储是注册在本机上的独立 OpenSpec 仓库）或工作位于某个存储中，请运行 `openspec-cn store list --json` 发现已注册的存储 ID，然后在读写 spec 和变更的命令上传递 `--store <id>`（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）。选定后，将 `--store <id>` 视为在当前工作流其余部分中固定不变。以下每个未限定范围的命令示例均为简写形式：运行前请追加该标志。例如，运行 `openspec-cn status --change "<name>" --json --store "<id>"`，而非下面展示的未限定形式。其他命令不接受此标志。命令输出的提示已包含该标志；在后续操作中请保留它。若不指定存储，命令将对最近的本地 `openspec/` 根目录生效。
+**存储选择：** 若用户指定了一个存储（存储是注册在本机上的独立 OpenSpec 仓库）或工作位于某个存储中，请运行 `openspec-cn store list --json` 发现已注册的存储 ID，然后在读写 spec 和变更的命令上传递 `--store <id>`（`new change`、`status`、`instructions`、`lifecycle actions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）。选定后，将 `--store <id>` 视为在当前工作流其余部分中固定不变。以下每个未限定范围的命令示例均为简写形式：运行前请追加该标志。例如，运行 `openspec-cn status --change "<name>" --json --store "<id>"`，而非下面展示的未限定形式。其他命令不接受此标志。命令输出的提示已包含该标志；在后续操作中请保留它。若不指定存储，命令将对最近的本地 `openspec/` 根目录生效。
 
 **项目检查：** 以下步骤期望项目已经在使用 OpenSpec。在第一个会写入任何内容的步骤之前（`new change`、`archive`、`sync specs`，或撰写任何产出物文件），确认项目已有根目录：运行 `openspec-cn list --json`（当选择了 store 时加上 `--store <id>`，因为此时 store 就是根目录），并读取 `root`。root 是一个对象表示项目已配置好。`"root": null` 表示尚未配置 —— 这里没有 `openspec/` 目录，而像 `openspec-cn new change` 这样的写入操作会作为副作用创建它。该命令还会以非零状态退出，这是它给出的答案而不是 CLI 坏了，因此请读取 JSON，不要重试或绕过它。
 
@@ -37,11 +37,18 @@ metadata:
 
    **重要提示**：在不了解用户想要构建什么的情况下，请勿继续。
 
-2. **创建变更目录**
+2. **按需创建变更**
+
+   若用户正在继续一个已有变更，跳到第 3 步。
+
+   用 `openspec-cn instructions create --json`（选定 store 时追加 `--store <id>`）作为创建变更的**项目检查**。遵循上文的根目录与错误规则。若旧版 CLI 返回的 JSON 没有 `root` 字段，则改用 `openspec-cn list --json` 完成检查，并跳过所有生命周期动作。
+
+   若响应中存在 `lifecycleError`，报告其 `issues` 与 `fix`，并在创建任何文件之前停止。若存在 `lifecycle.before`，按 `lifecycle.handling` 处理这些动作一次。
+
    ```bash
    openspec-cn new change "<name>"
    ```
-   这将在 CLI 解析的规划主目录中创建一个脚手架变更。
+   若 `openspec-cn new change` 失败，报告错误并停止。否则，在写入任何规划制品之前，按 `lifecycle.handling` 处理上一步响应中的 `lifecycle.completed` 一次。若某个动作失败，保留该变更并报告发生的情况。若用户要求重试，先核对该动作已经完成了什么。
 
 3. **获取产出物构建顺序**
    ```bash

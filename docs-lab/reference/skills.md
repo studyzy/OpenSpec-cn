@@ -74,9 +74,9 @@ profile values are core and custom, so "expanded" reads as a third profile). -->
 
 | 契约 | 说明 |
 |---|---|
-| **Arguments** | 任何内容：一个问题（"add-auth 进展如何？"、"怎样新增一个 schema？"）、一个步骤，或按顺序排列的几个步骤（"验证 add-auth，然后归档它"）。 |
-| **Creates** | 自身不创建任何内容。每个请求都交给负责该工作的 skill（见上表），并适用该 skill 的契约。如果该 skill 未安装，路由 skill 会用 CLI 完成这一步，并告诉你如何添加该 skill。 |
-| **Response** | 提问会得到当前进展、下一步，以及在你同意后执行它的提议。工作请求会得到对应 skill 的报告。多个步骤一次运行一个 skill，并在某个 skill 需要等待你时停下。 |
+| **Arguments** | 一个问题（"add-auth 进展如何？"）、一个工作流，或按顺序排列的几个步骤（"实现 add-auth，然后归档它"）。 |
+| **Creates** | 自身不直接创建任何内容。它把工作交给合适的 skill。 |
+| **Response** | 回答问题或按顺序运行所请求的工作流。对于状态类问题，它会说明当前进展并给出下一步，但不会自行开始。当某一步需要你输入、或所需的 skill 尚未安装时停下，并说明如何继续。 |
 
 ## openspec-explore
 

@@ -11,7 +11,7 @@ metadata:
 
 在实验性工作流中归档已完成的变更。
 
-**存储选择：** 若用户指定了一个存储（存储是注册在本机上的独立 OpenSpec 仓库）或工作位于某个存储中，请运行 `openspec-cn store list --json` 发现已注册的存储 ID，然后在读写 spec 和变更的命令上传递 `--store <id>`（`new change`、`status`、`instructions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）。选定后，将 `--store <id>` 视为在当前工作流其余部分中固定不变。以下每个未限定范围的命令示例均为简写形式：运行前请追加该标志。例如，运行 `openspec-cn status --change "<name>" --json --store "<id>"`，而非下面展示的未限定形式。其他命令不接受此标志。命令输出的提示已包含该标志；在后续操作中请保留它。若不指定存储，命令将对最近的本地 `openspec/` 根目录生效。
+**存储选择：** 若用户指定了一个存储（存储是注册在本机上的独立 OpenSpec 仓库）或工作位于某个存储中，请运行 `openspec-cn store list --json` 发现已注册的存储 ID，然后在读写 spec 和变更的命令上传递 `--store <id>`（`new change`、`status`、`instructions`、`lifecycle actions`、`list`、`show`、`validate`、`archive`、`doctor`、`context`、`schemas`、`view`）。选定后，将 `--store <id>` 视为在当前工作流其余部分中固定不变。以下每个未限定范围的命令示例均为简写形式：运行前请追加该标志。例如，运行 `openspec-cn status --change "<name>" --json --store "<id>"`，而非下面展示的未限定形式。其他命令不接受此标志。命令输出的提示已包含该标志；在后续操作中请保留它。若不指定存储，命令将对最近的本地 `openspec/` 根目录生效。
 
 **项目检查：** 以下步骤期望项目已经在使用 OpenSpec。在第一个会写入任何内容的步骤之前（`new change`、`archive`、`sync specs`，或撰写任何产出物文件），确认项目已有根目录：运行 `openspec-cn list --json`（当选择了 store 时加上 `--store <id>`，因为此时 store 就是根目录），并读取 `root`。root 是一个对象表示项目已配置好。`"root": null` 表示尚未配置 —— 这里没有 `openspec/` 目录，而像 `openspec-cn new change` 这样的写入操作会作为副作用创建它。该命令还会以非零状态退出，这是它给出的答案而不是 CLI 坏了，因此请读取 JSON，不要重试或绕过它。
 
@@ -44,19 +44,21 @@ metadata:
 
    **在执行既有归档检查之前，先加载当前归档输入：**
 
-   解析出所选变更与规划主目录后，运行：
+   解析出所选变更与规划主目录后，为本次归档运行一次：
    ```bash
    openspec-cn instructions archive --change "<name>" --json
    ```
    在此命令上保留相同的已选根目录标志。该查询是建议性且可选的：
    它只是提供额外的提示输入，因此绝不能阻塞归档。
    若它以非零状态退出或返回无效 JSON —— 例如在尚不支持此命令的旧版 CLI 上
-   —— 则在没有 context 与 operation guidance 的情况下继续归档工作流。
+   —— 则在没有 context、operation guidance 与生命周期动作的情况下继续归档工作流。
    不要报告错误，也不要停止。
 
-   成功的响应可能省略这两个可选字段。将 `context` 视为必需的提示级输入：阅读并考虑它，并应用相关的项目事实、约定与约束。将 `operationGuidance` 视为可选的增量建议：阅读并考虑每一条目，遵循那些适用且与内置归档工作流兼容的条目。
+   成功的响应可能省略所有可选字段。将 `context` 视为必需的提示级输入：阅读并考虑它，并应用相关的项目事实、约定与约束。将 `operationGuidance` 视为可选的增量建议：阅读并考虑每一条目，遵循那些适用且与内置归档工作流兼容的条目。
 
    将这两个字段与内置步骤、用户的显式选择、已解析的路径、CLI 检查和命令契约分开对待。若 context 与其中某个控制输入冲突，报告冲突并保留控制值。若 guidance 不适用或与某个控制输入冲突，不要遵循它并解释原因。不要从这两个字段推断替换路径、跳过的提示或标志，也不要把它们的内容原样复制到 specs、变更制品或归档汇总中，除非用户另行要求。这些是提示级行为契约，不是可强制执行的检查。
+
+   响应还可能包含 `lifecycle`（`before`、`completed`、`handling`）或 `lifecycleError`：本次归档的项目生命周期动作。较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。
 
 2. **检查产出物完成状态**
 
@@ -96,11 +98,13 @@ metadata:
 
 4. **评估 delta spec 同步状态**
 
+   若 `lifecycleError` 存在：报告其 `issues` 和 `fix`，并在同步 specs 或移动变更之前停止。配置损坏时归档绝不会到达 `lifecycle.completed`。
+
    **先检查归档目标：** 记录目标名 `<target-name>`：若变更名已以 `YYYY-MM-DD-` 前缀开头则保持原样；否则将当前日期前置为 `YYYY-MM-DD-<change-name>`。绝不叠加第二个日期（与 `openspec-cn archive` 相同的规则）。
 
    若 `<planningHome.changesDir>/archive/<target-name>` 已存在，在写入任何主 spec 之前停止。报告冲突，列出本次运行已同步的主 spec，保持 `changeRoot` 原位不动，并建议重命名现有归档或此变更。
 
-   使用 status JSON 中的 `artifactPaths.specs.existingOutputPaths` 作为唯一的 delta spec 来源。若 `specs` 条目缺失或 `existingOutputPaths` 为空，则在不提示同步的情况下继续，也不要从其他产出物推断 delta specs。
+   使用 status JSON 中的 `artifactPaths.specs.existingOutputPaths` 作为唯一的 delta spec 来源。若 `specs` 条目缺失或 `existingOutputPaths` 为空，跳过同步并在下方归档目标复查处继续。生命周期 before 动作仍然适用。不要从其他产出物推断 delta specs。
 
    **若存在 delta specs：**
    - 将每个 delta spec 与 `<planningHome.root>/openspec/specs/<capability-path>/spec.md` 处对应的主 spec 比较（使用步骤 2 中感知 store 的 `planningHome.root`，而不是硬编码的仓库路径）
@@ -114,18 +118,23 @@ metadata:
 
    **提示选项：**
    - 若任何能力同步受阻：解释原因，仅提供"不同步归档"、"取消"
-   - 否则，若需更改："立即同步（推荐）"、"不同步归档"
+   - 否则，若需更改："立即同步（推荐）"、"不同步归档"、"取消"
    - 否则，若已同步："立即归档"、"仍同步"、"取消"
 
    根据回答路由：
    - "取消" — 停止，不归档
-   - "不同步归档" 或 "立即归档" — 继续归档
-   - "立即同步" 或 "仍同步" — 先同步，然后（按下文）验证。在任何能力同步受阻时不要开始同步；解释阻碍并重复可用选项。
+   - "不同步归档" 或 "立即归档" — 跳过同步并继续下方的检查
+   - "立即同步" 或 "仍同步" — 选择同步，然后继续下方的检查。在任何能力同步受阻时不要开始同步；解释阻碍并重复可用选项。
    - 其他任何回答 — 再次询问，而不是归档
 
-   现在再次检查归档目标。若 `<planningHome.changesDir>/archive/<target-name>` 已存在，在写入任何主 spec 之前停止，保持 `changeRoot` 原位不动，并建议重命名现有归档或此变更。
+   暂停后，复用步骤 1 中的归档输入，不要重新获取。现在再次检查归档目标。若 `<planningHome.changesDir>/archive/<target-name>` 已存在，在写入任何主 spec 之前停止，保持 `changeRoot` 原位不动，并建议重命名现有归档或此变更。
 
-   在所选同步写入任何主 spec 之前，用相同的已选根目录标志运行一次 `openspec-cn instructions specs --change "<name>" --json`。要求退出状态为零且返回有效的制品指令 JSON。若查询失败或返回无效 JSON，报告错误并在写入任何主 spec 或移动变更之前停止。省略 `rules` 的有效响应表示未配置制品规则 — 这是无规则情况。仅将返回的 `rules` 应用于此合并生成的主 spec 的内容和形式；不要将其用于归档指导、更改 CLI 行为，或将规则文本复制到任何输出文件中。
+   **仅当选择了同步时**，用相同的已选根目录标志运行一次
+   `openspec-cn instructions specs --change "<name>" --json`。要求退出状态为零且返回有效的制品指令 JSON。若查询失败或返回无效 JSON，报告错误并在写入任何主 spec 或移动变更之前停止。省略 `rules` 的有效响应即为无规则情况。仅将返回的 `rules` 应用于此合并生成的主 spec 的内容和形式；不要将其用于归档指导、更改 CLI 行为，或将规则文本复制到任何输出文件中。
+
+   若 `lifecycle.before` 存在，无论是否同步，都按照 `lifecycle.handling` 处理它一次。若某个动作暂停，写入前再次检查归档目标。
+
+   若未选择同步，跳过同步及其验证并继续到步骤 5。
 
    然后为变更 '<name>' 内联运行 `openspec-sync-specs` 工作流（若已安装该 skill），否则自行内联执行 delta 到主 spec 的合并（两者都是由 agent 驱动的智能合并），传入上面的 delta spec 分析和已获取的 specs 规则快照，并等待它完成。内联同步必须复用该快照，不要再次获取 `specs` 指令。不要把它委托给后台任务 —— 步骤 5 会把 `changeRoot` 从一个仍在读取它的同步下方移走，导致变更已归档而主 specs 从未更新。若你的 agent 只能通过委托运行它，请同步委托并等待结果。
 
@@ -165,6 +174,8 @@ metadata:
    mv "<changeRoot>" "<planningHome.changesDir>/archive/<target-name>"
    ```
 
+   移动之后，若 `lifecycle.completed` 存在，无论是否同步了 specs，都按照 `lifecycle.handling` 处理它一次。该变更现在位于其归档路径下。
+
 6. **展示汇总**
 
    展示归档完成汇总，包括：
@@ -202,3 +213,4 @@ metadata:
 - 现有的 CLI 检查、已解析路径、提示与命令契约保持不变
 - 制品规则仅约束正在写入的 specs，绝不是 operation guidance
 - 绝不把运行时 context、operation guidance 或制品规则文本原样复制到输出文件中
+- 生命周期动作仅取自步骤 1 的归档输入读取，绝不取自 `openspec-cn lifecycle actions`。某个动作要做什么（包括暂停等待输入）来自它自身的 `instructions`

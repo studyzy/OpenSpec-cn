@@ -7,6 +7,7 @@
 import type { SkillTemplate, CommandTemplate } from '../types.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
+import { CREATE_PROJECT_CHECK, CREATE_BEFORE_CHECKPOINT, CREATE_COMPLETED_CHECKPOINT } from './create-checkpoint.js';
 
 const FIRST_ARTIFACT_PROMPT =
   '描述这个变更应该做什么，我来起草第一个制品。';
@@ -48,11 +49,20 @@ ${PROJECT_ROOT_GUARD}
    **否则**：省略 \`--schema\` 使用默认值。
 
 3. **创建变更目录**
+
+   若用户正在继续一个已有变更，跳过此步并使用其状态。
+
+   ${CREATE_PROJECT_CHECK}
+
+   ${CREATE_BEFORE_CHECKPOINT}
+
    \`\`\`bash
    openspec-cn new change "<name>"
    \`\`\`
    仅在用户请求特定工作流时添加 \`--schema <name>\`。
    这将在 CLI 解析的规划主目录中创建一个脚手架变更。
+
+   ${CREATE_COMPLETED_CHECKPOINT}
 
 4. **展示产出物状态**
    \`\`\`bash
@@ -84,7 +94,8 @@ ${PROJECT_ROOT_GUARD}
 - 不要超出展示第一个产出物模板的范围
 - 若名称无效（非 kebab-case），请求有效名称
 - 若同名变更已存在，建议继续处理该变更
-- 若使用非默认工作流则传递 --schema`,
+- 若使用非默认工作流则传递 --schema
+- 生命周期动作仅取自步骤 3 的读取，绝不取自 \`openspec-cn lifecycle actions\`。某个动作要做什么（包括暂停等待输入）来自它自身的 \`instructions\`。`,
     license: 'MIT',
     compatibility: '需要 openspec-cn CLI。',
     metadata: { author: 'openspec', version: '1.0' },
@@ -127,11 +138,20 @@ ${PROJECT_ROOT_GUARD}
    **否则**：省略 \`--schema\` 使用默认值。
 
 3. **创建变更目录**
+
+   若用户正在继续一个已有变更，跳过此步并使用其状态。
+
+   ${CREATE_PROJECT_CHECK}
+
+   ${CREATE_BEFORE_CHECKPOINT}
+
    \`\`\`bash
    openspec-cn new change "<name>"
    \`\`\`
    仅在用户请求特定工作流时添加 \`--schema <name>\`。
    这将在 CLI 解析的规划主目录中创建一个脚手架变更。
+
+   ${CREATE_COMPLETED_CHECKPOINT}
 
 4. **展示产出物状态**
    \`\`\`bash
@@ -162,6 +182,7 @@ ${PROJECT_ROOT_GUARD}
 - 不要超出展示第一个产出物模板的范围
 - 若名称无效（非 kebab-case），请求有效名称
 - 若同名变更已存在，${EXISTING_CHANGE_HINT}
-- 若使用非默认工作流则传递 --schema`
+- 若使用非默认工作流则传递 --schema
+- 生命周期动作仅取自步骤 3 的读取，绝不取自 \`openspec-cn lifecycle actions\`。某个动作要做什么（包括暂停等待输入）来自它自身的 \`instructions\`。`
   };
 }

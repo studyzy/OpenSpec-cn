@@ -183,20 +183,20 @@ describe('explore templates', () => {
     }
   });
 
-  it('requires separate confirmation before any file-writing action (#1715)', () => {
+  it('requires separate confirmation before writing a capture the agent offered (#1715)', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain(
-        '在进行第一次可写入操作之前'
+        '当你提议捕获工作时'
       );
-      expect(body, label).toContain('说明你要更改的制品或文件');
+      expect(body, label).toContain('点明你要更改的制品或文件');
       expect(body, label).toContain('提出一个直接的"是/否"问题');
-      expect(body, label).toContain('在单独的消息中等候用户的明确确认');
+      expect(body, label).toContain('并在单独的消息中等待用户确认');
       expect(body, label).toContain(
         '回答设计或澄清问题绝不等于同意写入'
       );
       expect(body, label).toContain('无需确认即可运行只读命令或工具');
       expect(body, label).toContain(
-        '确认仅覆盖你描述的范围；再次扩展前需重新询问'
+        '扩展捕获范围前先询问'
       );
     }
   });
@@ -204,13 +204,13 @@ describe('explore templates', () => {
   it('treats workflow configuration and write-capable commands as changes (#1715)', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain(
-        '创建或编辑 schemas、templates 或 `openspec/config.yaml` 是变更'
+        '绝不编写应用代码或改动工作流配置（schemas、templates 或 `openspec/config.yaml`）'
       );
       expect(body, label).toContain(
-        '包括 `openspec-cn new change` 或其他会写入文件的命令'
+        '先等用户回答，再运行 `openspec-cn new change` 或写入任何文件'
       );
       expect(body, label).toContain(
-        '在已确认的范围内创建或更新 OpenSpec 变更制品没问题，写入其他任何内容则不行'
+        '只写入已确认的变更制品'
       );
     }
   });
@@ -225,12 +225,13 @@ describe('explore templates', () => {
   it('treats an explicit capture request as the write confirmation (#1828)', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain(
-        '用户明确要求将探索内容捕获为新变更，其本身就构成该确认'
+        '用户明确要求捕获一个新变更，即确认了创建以及用户点名的制品'
       );
-      // Scoped to change artifacts, so the carve-out cannot reach the
-      // workflow configuration #1715 reported an agent editing.
       expect(body, label).toContain(
-        '覆盖该变更及请求中指定的变更制品'
+        '即确认了创建及其所请求的制品'
+      );
+      expect(body, label).toContain(
+        '绝不要在探索模式中实现代码，即便通过生命周期动作也不行'
       );
     }
   });
@@ -238,12 +239,12 @@ describe('explore templates', () => {
   it('keeps the strict rule for a capture the agent proposed itself (#1828)', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain(
-        '当你自己提议捕获时，该规则约束 `openspec-cn new change`'
+        '若你提议捕获，先等用户回答，再运行 `openspec-cn new change`'
       );
       // The guardrail points at the capture transition rather than restating
       // the contract a third time, so the three sites cannot drift apart.
       expect(body, label).toContain(
-        '用户自己提出的捕获请求是例外，在上文的捕获过渡中处理'
+        '对于用户自己提出的捕获请求，遵循上文的捕获规则'
       );
     }
   });
@@ -252,14 +253,14 @@ describe('explore templates', () => {
     for (const [label, body] of bodies) {
       const transition = newChangeTransition(body, label);
       const carveOut = transition.indexOf(
-        '该请求即上文所需的确认'
+        '用户要求捕获一个新变更，即确认了创建及其所请求的制品'
       );
       const scaffold = transition.indexOf('1. 在创建任何制品之前运行 `openspec-cn new change "<name>"`');
 
       expect(carveOut, label).toBeGreaterThanOrEqual(0);
       expect(scaffold, label).toBeGreaterThan(carveOut);
       expect(transition, label).toContain(
-        '创建请求中指定的变更制品，仅此而已'
+        '只写入已确认的变更制品'
       );
     }
   });
@@ -272,10 +273,10 @@ describe('explore templates', () => {
       const transition = newChangeTransition(body, label);
 
       expect(transition, label).toContain(
-        '这仅在请求出自用户时才成立'
+        '用户要求捕获一个新变更，即确认了创建'
       );
       expect(transition, label).toContain(
-        '对你自己发出的提议回以一个"是"，只确认你的提议本身所指的范围'
+        '被接受的提议只确认你所提议的内容'
       );
     }
   });
@@ -288,7 +289,10 @@ describe('explore templates', () => {
       const transition = newChangeTransition(body, label);
 
       expect(transition, label).toContain(
-        '不要对用户已经要求过的事情重复询问；超出该范围的任何内容都要先询问'
+        '创建得到确认后，在正常工具权限内遵循已配置的创建动作'
+      );
+      expect(transition, label).toContain(
+        '`auto` 动作无需再次询问即可运行，`suggest` 动作运行前先询问'
       );
       expect(transition, label).not.toContain('Do not ask for a second confirmation');
       expect(transition, label).toContain('在扩展捕获范围前询问');
@@ -303,7 +307,7 @@ describe('explore templates', () => {
   it('keeps the carve-out scoped to what the request named (#1828, #1715)', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain(
-        '确认仅覆盖你描述的范围；再次扩展前需重新询问'
+        '扩展捕获范围前先询问'
       );
       expect(body, label).toContain(
         '回答设计或澄清问题绝不等于同意写入'
@@ -312,7 +316,7 @@ describe('explore templates', () => {
         '接受某个答案或一批建议不等于授权写入'
       );
       expect(body, label).toContain(
-        '创建或编辑 schemas、templates 或 `openspec/config.yaml` 是变更'
+        '绝不编写应用代码或改动工作流配置（schemas、templates 或 `openspec/config.yaml`）'
       );
     }
   });
@@ -334,19 +338,13 @@ describe('explore templates', () => {
   const CAPTURE_WORDS = /(openspec new change|scaffold|captur|write-capable|first write)/i;
 
   const SANCTIONED_CONSENT = [
-    // The stance paragraph: the rule, then the carve-out.
-    /You MAY create or update OpenSpec change artifacts .* within a confirmed scope/,
-    /Before the first write-capable action, name the artifacts or files you would change/,
-    /An explicit request from the user to capture the exploration as a new change is itself that confirmation/,
-    // The capture branch: the carve-out and both of its fences.
-    /that request is the confirmation required above/,
-    /This holds only when the request is theirs/,
-    /a yes to an offer you made confirms only the scope your offer itself named/,
-    /Don't re-ask for what they already asked for/,
+    /When you offer to capture work, name the artifacts or files you would change/,
+    /An explicit request to capture a new change confirms creation and the artifacts the user named/,
+    /A user's request to capture a new change confirms creation and the artifacts they requested/,
+    /An accepted offer confirms only what you offered/,
+    /Once creation is confirmed, follow the configured Create actions within normal tool permissions/,
+    /Outside those actions, write only the confirmed change artifacts/,
     /Do not create an unrequested prerequisite unless the user approves/,
-    // The guardrail: the rule, and a pointer back to the branch.
-    /Before the first write-capable action—including `openspec new change`/,
-    /That rule governs `openspec new change` whenever you are the one proposing the capture/,
   ];
 
   // The `--store` reminder repeats on five steps and says "confirmed" only to
@@ -609,7 +607,8 @@ describe('leaving explore mode', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('提议把这次讨论捕获为一个变更');
       expect(body, label).toContain('捕获制品绝不等于开始实现它们');
-      expect(body, label).toContain('工作从那个变更出发，绝不从探索模式出发');
+      expect(body, label).toContain('并指明工作在哪里继续');
+      expect(body, label).toContain('要实现，请在离开探索模式后从任务开始');
     }
   });
 });

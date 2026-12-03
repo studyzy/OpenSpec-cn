@@ -9,6 +9,10 @@ import { SYNC_FALLBACK_SAFEGUARDS } from './archive-change.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
 
+const BULK_ARCHIVE_BEFORE_CHECKPOINT =
+  '若 `lifecycle.before` 存在，则在 8a 同步或 8c 移动该变更之前，按照 `lifecycle.handling` 为每个变更处理它一次。' +
+  '若某个 before 动作暂停，写入前再次检查该变更的归档目标。若目标此时已被占用，将该变更记为失败并附上 `归档目录已存在`，然后继续处理下一个变更，不对此变更进行同步或移动。';
+
 /**
  * Archiving must merge delta specs into the main specs; the `sync` workflow is
  * how it normally does that. A profile that selects `archive` gets `sync`
@@ -63,7 +67,7 @@ ${PROJECT_ROOT_GUARD}
    相同的已选根目录标志。该查询是建议性且可选的：它只是提供
    额外的提示输入，因此绝不能阻塞批量操作。若它失败或返回
    无效 JSON —— 例如在尚不支持此命令的旧版 CLI 上
-   —— 则在没有 context 与 operation guidance 的情况下继续批量操作。不要
+   —— 则在没有 context、operation guidance 与生命周期动作的情况下继续批量操作。不要
    报告错误，也不要停止。
 
    有效的响应可能省略 \`context\` 与 \`operationGuidance\`。将
@@ -72,6 +76,8 @@ ${PROJECT_ROOT_GUARD}
    \`operationGuidance\` 视为可选的增量建议：阅读并考虑每一条目，遵循那些适用且与内置批次工作流兼容的条目。
 
    将这两个字段与冲突分析、用户的显式选择、已解析路径、CLI 检查和命令契约分开对待。若 context 与其中某个控制输入冲突，报告冲突并保留控制值。若 guidance 不适用或与某个控制输入冲突，不要遵循它并解释原因。不要从任何字段推断跳过的提示、替换路径或标志，也不将它们的文本逐字复制到 specs、changes、archive 目录或输出摘要中。这些是提示级行为契约，不是可强制执行的检查。
+
+   响应还可能包含 \`lifecycle\`（\`before\`、\`completed\`、\`handling\`）或 \`lifecycleError\`。它们适用于批次中的每个变更。较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。
 
 3. **批量校验 - 收集所有所选变更的状态**
 
@@ -187,12 +193,14 @@ ${PROJECT_ROOT_GUARD}
 
 8. **为每个确认的变更执行归档**
 
+   若 \`lifecycleError\` 存在：报告其 \`issues\` 和 \`fix\`，并在任何主 spec 写入或变更移动之前停止整个批次。配置损坏时归档绝不会到达 \`lifecycle.completed\`。
+
    在处理之前，把步骤 5（以及步骤 7 中任何重新推导之后）记录的决策带入两个按 delta 划分的集合：
    - \`includedDeltas\`：来自已确认变更中所有无冲突的增量 spec，以及为解决冲突而选入同步的增量 spec
    - \`excludedDeltas\`：来自已确认变更中因实现缺失而被排除的冲突增量 spec
    - 单个变更可以同时拥有包含和排除的增量 spec。保持按 delta 决策，不要合并为按变更的同步标志。
 
-   按确定的顺序处理各变更（遵循冲突解决方案）：
+   按确定的顺序处理各变更（遵循冲突解决方案）：${BULK_ARCHIVE_BEFORE_CHECKPOINT}
 
    a. **同步包含的增量 spec**：
       - 仅为有条目在 \`includedDeltas\` 中的变更内联运行 \`openspec-sync-specs\` 工作流（若已安装该 skill），否则自行内联执行 delta 到主 spec 的合并（两者都是由 agent 驱动的智能合并），仅传递包含的 delta 路径，并明确指示忽略该变更的 \`excludedDeltas\`。等待其完成。
@@ -229,6 +237,8 @@ ${PROJECT_ROOT_GUARD}
       \`\`\`
 
       **确认移动没有嵌套：** 即使目标在检查之后才出现，\`mv\` 也会以 0 退出，把变更移动*到*它内部。若 \`<planningHome.changesDir>/archive/<target-name>/<change-directory-name>\` 现在存在（\`changeRoot\` 的最后一段路径），将该目录移回 \`changeRoot\`，并把此变更记为失败并附上 \`归档目录已存在\`。绝不要报告它为已归档。
+
+      **成功移动之后**，若 \`lifecycle.completed\` 存在，无论是否同步了它的 specs，都按照 \`lifecycle.handling\` 为该变更处理它一次。该变更现在位于其归档路径下。
 
    d. **记录每个变更的结果**：
       - 成功：归档成功
@@ -354,14 +364,15 @@ ${SYNC_FALLBACK_SAFEGUARDS}
 - 绝不在 spec 同步仍在进行时归档某个变更 —— 内联运行同步，并在移动 \`changeRoot\` 之前验证 \`<planningHome.root>/openspec/specs/<capability-path>/spec.md\` 处的主 specs
 - 在 spec 检查或移动之前，为每个所选根目录一次性获取归档输入
 - 在批次的第一次主 spec 写入或移动之前获取所有需要的 specs 规则快照
-- 归档输入查询失败绝不阻塞批次；它会在没有 context 或 guidance 的情况下继续
+- 归档输入查询失败绝不阻塞批次；它会在没有 context、guidance 或生命周期动作的情况下继续
 - specs 指令查询失败会原子性地停止整个批次
 - 没有具体 \`artifactPaths.specs.existingOutputPaths\` 的变更继续进行而不进行 spec 同步
 - 跨批次应用相关的运行时 context 并报告冲突
 - operation guidance 保持建议性质；考虑每一条目并解释被拒绝的建议
 - 保持运行时输入、冲突分析、CLI 派生值和制品规则彼此分离
 - 制品规则仅约束正在写入的 specs
-- 绝不把运行时输入或制品规则文本原样复制到输出文件中`,
+- 绝不把运行时输入或制品规则文本原样复制到输出文件中
+- 生命周期动作仅取自步骤 2 的归档输入读取，绝不取自 \`openspec-cn lifecycle actions\`。对每个已归档的变更各处理 \`lifecycle.before\` 和 \`lifecycle.completed\` 一次。某个动作要做什么（包括暂停等待输入）来自它自身的 \`instructions\``,
     license: 'MIT',
     compatibility: '需要 openspec-cn CLI。',
     metadata: { author: 'openspec', version: '1.0' },
@@ -410,7 +421,7 @@ ${PROJECT_ROOT_GUARD}
    相同的已选根目录标志。该查询是建议性且可选的：它只是提供
    额外的提示输入，因此绝不能阻塞批量操作。若它失败或返回
    无效 JSON —— 例如在尚不支持此命令的旧版 CLI 上
-   —— 则在没有 context 与 operation guidance 的情况下继续批量操作。不要
+   —— 则在没有 context、operation guidance 与生命周期动作的情况下继续批量操作。不要
    报告错误，也不要停止。
 
    有效的响应可能省略 \`context\` 与 \`operationGuidance\`。将
@@ -419,6 +430,8 @@ ${PROJECT_ROOT_GUARD}
    \`operationGuidance\` 视为可选的增量建议：阅读并考虑每一条目，遵循那些适用且与内置批次工作流兼容的条目。
 
    将这两个字段与冲突分析、用户的显式选择、已解析路径、CLI 检查和命令契约分开对待。若 context 与其中某个控制输入冲突，报告冲突并保留控制值。若 guidance 不适用或与某个控制输入冲突，不要遵循它并解释原因。不要从任何字段推断跳过的提示、替换路径或标志，也不将它们的文本逐字复制到 specs、changes、archive 目录或输出摘要中。这些是提示级行为契约，不是可强制执行的检查。
+
+   响应还可能包含 \`lifecycle\`（\`before\`、\`completed\`、\`handling\`）或 \`lifecycleError\`。它们适用于批次中的每个变更。较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。
 
 3. **批量校验 - 收集所有所选变更的状态**
 
@@ -533,12 +546,14 @@ ${PROJECT_ROOT_GUARD}
 
 8. **为每个确认的变更执行归档**
 
+   若 \`lifecycleError\` 存在：报告其 \`issues\` 和 \`fix\`，并在任何主 spec 写入或变更移动之前停止整个批次。配置损坏时归档绝不会到达 \`lifecycle.completed\`。
+
    在处理之前，把步骤 5（以及步骤 7 中任何重新推导之后）记录的决策带入两个按 delta 划分的集合：
    - \`includedDeltas\`：来自已确认变更中所有无冲突的增量 spec，以及为解决冲突而选入同步的增量 spec
    - \`excludedDeltas\`：来自已确认变更中因实现缺失而被排除的冲突增量 spec
    - 单个变更可以同时拥有包含和排除的增量 spec。保持按 delta 决策，不要合并为按变更的同步标志。
 
-   按确定的顺序处理各变更（遵循冲突解决方案）：
+   按确定的顺序处理各变更（遵循冲突解决方案）：${BULK_ARCHIVE_BEFORE_CHECKPOINT}
 
    a. **同步包含的增量 spec**：
       - ${SYNC_INLINE_HANDOFF}，仅针对 \`includedDeltas\` 中有条目的变更，仅传递包含的 delta 路径，并明确指示忽略该变更的 \`excludedDeltas\`。等待其完成。
@@ -575,6 +590,8 @@ ${PROJECT_ROOT_GUARD}
       \`\`\`
 
       **确认移动没有嵌套：** 即使目标在检查之后才出现，\`mv\` 也会以 0 退出，把变更移动*到*它内部。若 \`<planningHome.changesDir>/archive/<target-name>/<change-directory-name>\` 现在存在（\`changeRoot\` 的最后一段路径），将该目录移回 \`changeRoot\`，并把此变更记为失败并附上 \`归档目录已存在\`。绝不要报告它为已归档。
+
+      **成功移动之后**，若 \`lifecycle.completed\` 存在，无论是否同步了它的 specs，都按照 \`lifecycle.handling\` 为该变更处理它一次。该变更现在位于其归档路径下。
 
    d. **记录每个变更的结果**：
       - 成功：归档成功
@@ -700,13 +717,14 @@ ${SYNC_FALLBACK_SAFEGUARDS}
 - 绝不在 spec 同步仍在进行时归档某个变更 —— 内联运行同步，并在移动 \`changeRoot\` 之前验证 \`<planningHome.root>/openspec/specs/<capability-path>/spec.md\` 处的主 specs
 - 在 spec 检查或移动之前，为每个所选根目录一次性获取归档输入
 - 在批次的第一次主 spec 写入或移动之前获取所有需要的 specs 规则快照
-- 归档输入查询失败绝不阻塞批次；它会在没有 context 或 guidance 的情况下继续
+- 归档输入查询失败绝不阻塞批次；它会在没有 context、guidance 或生命周期动作的情况下继续
 - specs 指令查询失败会原子性地停止整个批次
 - 没有具体 \`artifactPaths.specs.existingOutputPaths\` 的变更继续进行而不进行 spec 同步
 - 跨批次应用相关的运行时 context 并报告冲突
 - operation guidance 保持建议性质；考虑每一条目并解释被拒绝的建议
 - 保持运行时输入、冲突分析、CLI 派生值和制品规则彼此分离
 - 制品规则仅约束正在写入的 specs
-- 绝不把运行时输入或制品规则文本原样复制到输出文件中`
+- 绝不把运行时输入或制品规则文本原样复制到输出文件中
+- 生命周期动作仅取自步骤 2 的归档输入读取，绝不取自 \`openspec-cn lifecycle actions\`。对每个已归档的变更各处理 \`lifecycle.before\` 和 \`lifecycle.completed\` 一次。某个动作要做什么（包括暂停等待输入）来自它自身的 \`instructions\``
   };
 }

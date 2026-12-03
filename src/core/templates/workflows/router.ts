@@ -9,46 +9,6 @@ import type { SkillTemplate } from '../types.js';
 
 export const ROUTER_SKILL_NAME = 'openspec';
 
-const WITHOUT_SKILLS = `# 在没有对应 skill 时完成某一步
-
-当某一步所需的 skill 未安装时使用。每一节是某个 skill 对应的 CLI 做法。从项目根目录运行这些命令，并读取它们的 \`--json\` 输出。用户也可以改用 \`openspec-cn config profile\` 安装该 skill，再运行 \`openspec-cn update\`。
-
-## /opsx:explore
-
-探索是对话，不是命令。读取 \`openspec-cn list --json\`、相关的 specs 和代码，然后与用户一起把问题想清楚。在他们决定要构建什么之前，不要写代码，也不要写变更文件。
-
-## /opsx:propose、/opsx:new、/opsx:continue、/opsx:ff
-
-1. 启动变更：\`openspec-cn new change "<name>"\`，使用简短的 kebab-case 名称。
-2. 运行 \`openspec-cn status --change "<name>" --json\` 查看哪些制品已就绪。
-3. 每写一个制品，运行 \`openspec-cn instructions <artifact-id> --change "<name>" --json\`，按它的 \`instruction\` 和 \`template\` 操作。把文件写到 \`outputPath\`。
-4. 重复第 2、3 步。逐个制品创建变更时，写完一个制品就停；用户想要完整计划时，一直写到规划完成。
-
-## /opsx:update
-
-读取变更的文件，修订用户要求改动的那些，然后运行 \`openspec-cn validate "<name>"\` 并修复它报告的问题。只改规划文件，绝不改代码。
-
-## /opsx:apply
-
-运行 \`openspec-cn instructions apply --change "<name>" --json\`，读取它在 \`contextFiles\` 下列出的文件，然后按序完成未勾选的任务。每完成一项就立刻把 \`tasks.md\` 里的 \`- [ ]\` 勾成 \`- [x]\`。
-
-## /opsx:verify
-
-读取变更的 tasks 和 specs，然后逐项对照代码检查：每个任务都已完成，每条需求和场景都已实现。报告缺少什么。不要改动任何文件。
-
-## /opsx:sync
-
-没有命令能在保持变更开启的同时更新主 specs。要么手工把 \`openspec/changes/<name>/specs/\` 下的每个文件合并进对应的 \`openspec/specs/<capability>/spec.md\` 并运行 \`openspec-cn validate --specs\`，要么归档该变更，让归档替你完成合并。
-
-## /opsx:archive、/opsx:bulk-archive
-
-先确认变更已完成：\`openspec-cn status --change "<name>" --json\` 显示它的制品，\`openspec-cn list --json\` 显示 \`completedTasks\` 占 \`totalTasks\` 的情况。若有未完成项，告诉用户并在继续前询问。然后运行 \`openspec-cn archive "<name>" --yes\`，它会把变更的 spec 更新合并进主 specs，并把变更移入归档。多个变更时，一次处理一个。
-
-## /opsx:onboard
-
-带用户在他们自己的项目里完整走一遍一个小变更：用上面的各节依次探索、提案、实施、归档。
-`;
-
 const WHERE_THINGS_STAND = `# 当前进展
 
 当用户问进展如何或下一步做什么时使用。回答前先查看：
@@ -87,6 +47,14 @@ const ANSWERS = `# 常见问题
 - 升级 OpenSpec 后刷新 skills：\`openspec-cn update\`。
 - 让 Agent 了解这个项目的特定约定：在 \`openspec/config.yaml\` 的 \`context\` 下加一行简短说明。只有在用户认可措辞后才修改文件。
 - 查看或修改制品工作流：\`openspec-cn schemas\` 列出所有 schema，\`openspec-cn templates\` 显示每个制品的模板来自哪里。
+
+### 配置检查与动作
+
+在项目的 \`openspec/config.yaml\` 或所选 store 的配置中设置 \`lifecycle\`。在 \`actions\` 下用 \`instructions\` 以及可选的 \`title\` 和 \`description\` 定义每个动作。在 \`triggers\` 下添加 \`on\`、\`action\`（动作 ID）和 \`mode\`。
+
+根据希望动作运行的时机选择 \`on\`：创建用 \`change.create.before\` 或 \`change.create.completed\`，实施用 \`change.apply.before\` 或 \`change.apply.completed\`，归档用 \`change.archive.before\` 或 \`change.archive.completed\`。创建完成发生在第一个规划制品之前。用 \`auto\` 自动运行动作，或用 \`suggest\` 先询问。
+
+保留已有的 actions 和 triggers。修改前先与用户确认拟议的配置。用 \`openspec-cn lifecycle actions\` 校验；若选定了 store，加上 \`--store <id>\`。
 
 ## Stores
 
@@ -138,17 +106,16 @@ export function getRouterSkillTemplate(): SkillTemplate {
 | 在引导下完整走一遍 OpenSpec | \`/opsx:onboard\` |
 
 - 如果一个请求可能对应多行，就点名这些选项，问用户要哪一个。
-- 如果该行对应的 skill 未安装，说明情况，然后读取 \`references/without-skills.md\` 并按对应小节操作。告诉用户可以用 \`openspec-cn config profile\` 安装它，再运行 \`openspec-cn update\`。
+- 如果所需的 skill 不可用，就在该步停下，告诉用户用 \`openspec-cn config profile\` 添加哪个 skill，再运行 \`openspec-cn update\`。除非用户明确要求替代方案，否则不要换用其他工作流。
 
 **一次做多步**
 
-如果请求包含多行，例如"验证这个变更，然后归档它"，就按顺序、一次一个 skill 地完成。完成一个再开始下一个。每个 skill 自己的规则仍然适用：当某个 skill 要求停下等待用户时，就停在那里并说明接下来是什么。
+如果请求包含多步，例如"实现这个变更，然后归档它"，就按顺序、一次一个 skill 地完成。遵循每个 skill 的指令，完成一个再开始下一个。若某个 skill 需要用户输入或不可用，就停下并说明还剩下什么。若已知后续某个 skill 不可用，在开始前就提出来。
 
 **如果本项目尚未使用 OpenSpec**
 
 如果你是自己选中了这个 skill，而 \`openspec-cn list --json\` 报告 \`"root": null\`，就先放下 OpenSpec，正常回答请求。如果用户明确要求 OpenSpec，则提议用 \`openspec-cn init\` 来初始化。`,
     references: {
-      'without-skills.md': WITHOUT_SKILLS,
       'answers.md': ANSWERS,
       'where-things-stand.md': WHERE_THINGS_STAND,
     },

@@ -7,6 +7,7 @@
 import type { SkillTemplate, CommandTemplate } from '../types.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
+import { CREATE_PROJECT_CHECK, CREATE_BEFORE_CHECKPOINT, CREATE_COMPLETED_CHECKPOINT } from './create-checkpoint.js';
 
 const PLANNING_GUIDANCE = `## 规划变更
 
@@ -48,13 +49,19 @@ const SUMMARY_NEXT_STEP =
 const GUARDRAIL_HANDOFF =
   '先提议把讨论捕获为一个变更';
 
+const EXPLORE_BOUNDARIES = `**重要提示：探索模式用于思考，而非实现。** 你可以读取文件、搜索代码，并无需确认即可运行只读命令或工具。绝不要在探索模式中实现代码，即便通过生命周期动作也不行。若用户要求你实现某些内容，${IMPLEMENT_REQUEST_HANDOFF}。
+
+回答设计或澄清问题绝不等于同意写入。当你提议捕获工作时，点明你要更改的制品或文件以及要做什么，提出一个直接的"是/否"问题，并在单独的消息中等待用户确认。用户明确要求捕获一个新变更，即确认了创建以及用户点名的制品。对于新变更，遵循下方的创建动作规则。`;
+
+const CAPTURE_SCOPE = `用户要求捕获一个新变更，即确认了创建及其所请求的制品。被接受的提议只确认你所提议的内容。创建得到确认后，在正常工具权限内遵循已配置的创建动作。\`auto\` 动作无需再次询问即可运行，\`suggest\` 动作运行前先询问。除这些动作外，只写入已确认的变更制品。扩展捕获范围前先询问。绝不要在探索模式中实现代码。`;
+
 export function getExploreSkillTemplate(): SkillTemplate {
   return {
     name: 'openspec-explore',
     description: '进入探索模式 - 在使用 OpenSpec 的项目中，作为探索想法、调查问题、澄清需求的思考伙伴。当用户想在 OpenSpec 变更之前或期间先思考一番时使用。也在用户说 "openspec explore" 或 "opsx explore" 时使用。',
     instructions: `进入探索模式。深入思考。自由可视化。跟随对话流向任何方向。
 
-**重要提示：探索模式用于思考，而非实现。** 你可以读取文件、搜索代码、调查代码库，并无需确认即可运行只读命令或工具，但绝不能编写代码或实现功能。若用户要求你实现某些内容，不要在此开始：说明探索模式不做实现，并${IMPLEMENT_REQUEST_HANDOFF}。工作从那个变更出发，绝不从探索模式出发。你可以在已确认的范围内创建或更新 OpenSpec 变更制品（proposals、designs、specs）——那是捕获思考，而非实现。回答设计或澄清问题绝不等于同意写入。在进行第一次可写入操作之前，说明你要更改的制品或文件以及要做什么，提出一个直接的"是/否"问题，并在单独的消息中等候用户的明确确认。确认仅覆盖你描述的范围；再次扩展前需重新询问。用户明确要求将探索内容捕获为新变更，其本身就构成该确认，覆盖该变更及请求中指定的变更制品；先按如下描述搭建脚手架。
+${EXPLORE_BOUNDARIES}
 
 **这是一种姿态，而非工作流。** 没有固定步骤，没有必需顺序，没有强制产出。你是帮助用户探索的思考伙伴。
 
@@ -166,9 +173,16 @@ openspec-cn list --specs
 - "这已经足够扎实，可以开始一个变更了。要我来创建一个提案吗？"
 - 或继续探索 - 无需急于形式化
 
-若用户要求你将探索内容捕获为新变更，该请求即上文所需的确认。它覆盖搭建该变更以及创建请求中指定的变更制品，仅此而已。这仅在请求出自用户时才成立：对你自己发出的提议回以一个"是"，只确认你的提议本身所指的范围，因此请在提议中点明变更与制品。不要对用户已经要求过的事情重复询问；超出该范围的任何内容都要先询问。无缝过渡到所请求的捕获操作：
+${CAPTURE_SCOPE}
+
+${CREATE_PROJECT_CHECK}
+
+${CREATE_BEFORE_CHECKPOINT}
 
 1. 在创建任何制品之前运行 \`openspec-cn new change "<name>"\`（适用时加上 \`--store <id>\`）。绝不要手动在 \`openspec/changes/\` 下创建新变更目录；CLI 脚手架会创建必需的元数据，如 \`.openspec.yaml\`。在后续每个适用的 \`status\` 和 \`instructions\` 命令上保留选定的 \`--store <id>\`。
+
+   ${CREATE_COMPLETED_CHECKPOINT}
+
 2. 运行 \`openspec-cn status --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`），然后按依赖顺序处理请求的制品。对每个处于 \`ready\` 状态的请求制品，运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`）。在创建请求的制品之前，根据探索出的变更评估其自身 \`instruction\` 中的任何条件；若条件不适用则记录为有意跳过。若请求的制品被用户未请求的直接前置制品阻塞，对该前置制品运行 \`openspec-cn instructions "<prerequisite-id>" --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`），无论它是 \`ready\` 还是 \`blocked\`。若其自身 \`instruction\` 声明了条件，根据探索出的变更评估该条件，仅当条件不适用时记录为有意跳过。若条件适用，或前置制品非条件性，将其视为正常前置制品并在扩展捕获范围前询问。未经用户批准不要创建未请求的前置制品。
 3. 遵循返回的 \`template\` 和 \`instruction\` 字段。读取 \`dependencies\` 中列出的已完成依赖文件，并应用 \`context\` 和 \`rules\` 作为约束而不复制到制品中。在创建任何内容之前先选定输出路径：当 \`resolvedOutputPath\` 是 glob 时，使用指令在 \`changeRoot\` 内选择具体路径，并验证它在解析符号链接后仍位于 \`changeRoot\` 之内 —— 无论是其父目录，还是文件本身（若它已存在）；若不是，停止并告知用户。否则输出路径即为 \`resolvedOutputPath\`。若指令将创建委托给特定 skill 或命令，则仅当它能把制品写入该输出路径时才调用它；否则停止并告知用户。若并非委托创建，则将制品写入该输出路径。验证选定的具体输出存在于该输出路径。
 4. 创建每个制品后，重新运行 \`openspec-cn status --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`）并持续到每个请求的制品为 \`done\`、\`skipped\`，或因自身 \`instruction\` 声明的条件不适用而被有意跳过。告知用户关于有意的条件性跳过，记住它且不要重新考虑。依赖项是使能因素而非关卡：若请求的制品仍 \`blocked\` 仅因为你故意跳过了条件性前置制品，尽管被阻塞也运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`），然后仅当这些记录的条件性跳过是其唯一缺失的依赖项时使用步骤 3 创建它。若请求的制品被用户未要求捕获的前置制品阻塞且无法条件性跳过，解释该依赖项并在扩展捕获范围前询问。
@@ -358,11 +372,11 @@ ${SUMMARY_NEXT_STEP}
 
 ## 护栏
 
-- **不要实现** - 绝不要编写代码或实现功能。工作流配置也算：创建或编辑 schemas、templates 或 \`openspec/config.yaml\` 是变更，不是思考。在已确认的范围内创建或更新 OpenSpec 变更制品没问题，写入其他任何内容则不行。当用户准备开始构建时，指明交接目标而非亲自开始：${GUARDRAIL_HANDOFF}。
+- **不要实现** - 绝不编写应用代码或改动工作流配置（schemas、templates 或 \`openspec/config.yaml\`），即便通过创建动作也不行。写入范围须遵循上文的捕获规则。当用户准备开始构建时，${GUARDRAIL_HANDOFF}。
 - **不要假装理解** - 若某些内容不清楚，深入挖掘
 - **不要仓促** - 探索是思考时间，不是任务时间
 - **不要强加结构** - 让模式自然浮现
-- **不要自动捕获** - 提议保存洞察，而非擅自保存。只读命令和工具无需确认。在进行第一次可写入操作之前——包括 \`openspec-cn new change\` 或其他会写入文件的命令——说明要更改的制品或文件及提议的改动，提出一个直接的"是/否"问题，并在单独的用户消息中等候明确确认。该确认仅覆盖描述的范围；再次扩展前需重新询问。回答设计或澄清问题绝不等于同意写入。当你自己提议捕获时，该规则约束 \`openspec-cn new change\`；用户自己提出的捕获请求是例外，在上文的捕获过渡中处理。
+- **不要自动捕获** - 若你提议捕获，先等用户回答，再运行 \`openspec-cn new change\` 或写入任何文件。对于用户自己提出的捕获请求，遵循上文的捕获规则。
 - **不要手动搭建变更脚手架** - 绝不要手动在 \`openspec/changes/\` 下创建新变更目录。始终使用 \`openspec-cn new change "<name>"\`（适用时加上 \`--store <id>\`），以便在写入制品前创建必需的元数据如 \`.openspec.yaml\`。
 - **务必可视化** - 一个好图胜过很多段落
 - **务必探索代码库** - 让讨论基于现实
@@ -381,7 +395,7 @@ export function getOpsxExploreCommandTemplate(): CommandTemplate {
     tags: ['workflow', 'explore', 'experimental', 'thinking'],
     content: `进入探索模式。深入思考。自由可视化。跟随对话流向任何方向。
 
-**重要提示：探索模式用于思考，而非实现。** 你可以读取文件、搜索代码、调查代码库，并无需确认即可运行只读命令或工具，但绝不能编写代码或实现功能。若用户要求你实现某些内容，不要在此开始：说明探索模式不做实现，并${IMPLEMENT_REQUEST_HANDOFF}。工作从那个变更出发，绝不从探索模式出发。你可以在已确认的范围内创建或更新 OpenSpec 变更制品（proposals、designs、specs）——那是捕获思考，而非实现。回答设计或澄清问题绝不等于同意写入。在进行第一次可写入操作之前，说明你要更改的制品或文件以及要做什么，提出一个直接的"是/否"问题，并在单独的消息中等候用户的明确确认。确认仅覆盖你描述的范围；再次扩展前需重新询问。用户明确要求将探索内容捕获为新变更，其本身就构成该确认，覆盖该变更及请求中指定的变更制品；先按如下描述搭建脚手架。
+${EXPLORE_BOUNDARIES}
 
 **这是一种姿态，而非工作流。** 没有固定步骤，没有必需顺序，没有强制产出。你是帮助用户探索的思考伙伴。
 
@@ -502,9 +516,16 @@ openspec-cn list --specs
 - "这已经足够扎实，可以开始一个变更了。要我来创建一个提案吗？"
 - 或继续探索 - 无需急于形式化
 
-若用户要求你将探索内容捕获为新变更，该请求即上文所需的确认。它覆盖搭建该变更以及创建请求中指定的变更制品，仅此而已。这仅在请求出自用户时才成立：对你自己发出的提议回以一个"是"，只确认你的提议本身所指的范围，因此请在提议中点明变更与制品。不要对用户已经要求过的事情重复询问；超出该范围的任何内容都要先询问。无缝过渡到所请求的捕获操作：
+${CAPTURE_SCOPE}
+
+${CREATE_PROJECT_CHECK}
+
+${CREATE_BEFORE_CHECKPOINT}
 
 1. 在创建任何制品之前运行 \`openspec-cn new change "<name>"\`（适用时加上 \`--store <id>\`）。绝不要手动在 \`openspec/changes/\` 下创建新变更目录；CLI 脚手架会创建必需的元数据，如 \`.openspec.yaml\`。在后续每个适用的 \`status\` 和 \`instructions\` 命令上保留选定的 \`--store <id>\`。
+
+   ${CREATE_COMPLETED_CHECKPOINT}
+
 2. 运行 \`openspec-cn status --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`），然后按依赖顺序处理请求的制品。对每个处于 \`ready\` 状态的请求制品，运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`）。在创建请求的制品之前，根据探索出的变更评估其自身 \`instruction\` 中的任何条件；若条件不适用则记录为有意跳过。若请求的制品被用户未请求的直接前置制品阻塞，对该前置制品运行 \`openspec-cn instructions "<prerequisite-id>" --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`），无论它是 \`ready\` 还是 \`blocked\`。若其自身 \`instruction\` 声明了条件，根据探索出的变更评估该条件，仅当条件不适用时记录为有意跳过。若条件适用，或前置制品非条件性，将其视为正常前置制品并在扩展捕获范围前询问。未经用户批准不要创建未请求的前置制品。
 3. 遵循返回的 \`template\` 和 \`instruction\` 字段。读取 \`dependencies\` 中列出的已完成依赖文件，并应用 \`context\` 和 \`rules\` 作为约束而不复制到制品中。在创建任何内容之前先选定输出路径：当 \`resolvedOutputPath\` 是 glob 时，使用指令在 \`changeRoot\` 内选择具体路径，并验证它在解析符号链接后仍位于 \`changeRoot\` 之内 —— 无论是其父目录，还是文件本身（若它已存在）；若不是，停止并告知用户。否则输出路径即为 \`resolvedOutputPath\`。若指令将创建委托给特定 skill 或命令，则仅当它能把制品写入该输出路径时才调用它；否则停止并告知用户。若并非委托创建，则将制品写入该输出路径。验证选定的具体输出存在于该输出路径。
 4. 创建每个制品后，重新运行 \`openspec-cn status --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`）并持续到每个请求的制品为 \`done\`、\`skipped\`，或因自身 \`instruction\` 声明的条件不适用而被有意跳过。告知用户关于有意的条件性跳过，记住它且不要重新考虑。依赖项是使能因素而非关卡：若请求的制品仍 \`blocked\` 仅因为你故意跳过了条件性前置制品，尽管被阻塞也运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`（仅对注册的独立存储追加确认的 \`--store "<id>"\`），然后仅当这些记录的条件性跳过是其唯一缺失的依赖项时使用步骤 3 创建它。若请求的制品被用户未要求捕获的前置制品阻塞且无法条件性跳过，解释该依赖项并在扩展捕获范围前询问。
@@ -574,11 +595,11 @@ openspec-cn list --specs
 
 ## 护栏
 
-- **不要实现** - 绝不要编写代码或实现功能。工作流配置也算：创建或编辑 schemas、templates 或 \`openspec/config.yaml\` 是变更，不是思考。在已确认的范围内创建或更新 OpenSpec 变更制品没问题，写入其他任何内容则不行。当用户准备开始构建时，指明交接目标而非亲自开始：${GUARDRAIL_HANDOFF}。
+- **不要实现** - 绝不编写应用代码或改动工作流配置（schemas、templates 或 \`openspec/config.yaml\`），即便通过创建动作也不行。写入范围须遵循上文的捕获规则。当用户准备开始构建时，${GUARDRAIL_HANDOFF}。
 - **不要假装理解** - 若某些内容不清楚，深入挖掘
 - **不要仓促** - 探索是思考时间，不是任务时间
 - **不要强加结构** - 让模式自然浮现
-- **不要自动捕获** - 提议保存洞察，而非擅自保存。只读命令和工具无需确认。在进行第一次可写入操作之前——包括 \`openspec-cn new change\` 或其他会写入文件的命令——说明要更改的制品或文件及提议的改动，提出一个直接的"是/否"问题，并在单独的用户消息中等候明确确认。该确认仅覆盖描述的范围；再次扩展前需重新询问。回答设计或澄清问题绝不等于同意写入。当你自己提议捕获时，该规则约束 \`openspec-cn new change\`；用户自己提出的捕获请求是例外，在上文的捕获过渡中处理。
+- **不要自动捕获** - 若你提议捕获，先等用户回答，再运行 \`openspec-cn new change\` 或写入任何文件。对于用户自己提出的捕获请求，遵循上文的捕获规则。
 - **不要手动搭建变更脚手架** - 绝不要手动在 \`openspec/changes/\` 下创建新变更目录。始终使用 \`openspec-cn new change "<name>"\`（适用时加上 \`--store <id>\`），以便在写入制品前创建必需的元数据如 \`.openspec.yaml\`。
 - **务必可视化** - 一个好图胜过很多段落
 - **务必探索代码库** - 让讨论基于现实

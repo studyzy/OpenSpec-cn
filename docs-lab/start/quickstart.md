@@ -44,10 +44,10 @@ flowchart LR
 ```text
 /openspec what should I do next on add-rate-limiting?
 /openspec how do I make proposals always list what's out of scope?
-/openspec verify add-rate-limiting, then archive it
+/openspec finish the tasks on add-rate-limiting, then archive it
 ```
 
-它随每个 [profile](../customize/profiles.md) 一起安装。如果请求需要的 skill 尚未安装，它会改用 CLI 完成那一步，并告诉你如何添加该 skill。
+它随每个 [profile](../customize/profiles.md) 一起安装。如果请求需要的 skill 尚未安装，它会告诉你要添加哪个 skill。
 
 ## 第 1 步：探索
 

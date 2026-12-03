@@ -166,7 +166,7 @@ Artifacts: proposal, tasks
 
 - **和你的团队**：提交 `openspec/schemas/`，仓库里的每个人都用它。
 - **跨你的项目**：把文件夹放进 [schemas 放在哪里](#where-schemas-live) 提到的用户级目录。
-- **来自社区**：[社区目录](https://github.com/Fission-AI/OpenSpec/blob/main/docs/customization.md#community-schemas) 列出了共享的 schemas。复制一个到 `openspec/schemas/<name>`，它就和自己的 schema 一样工作。
+- **来自社区**：浏览[自定义 schema 示例](../community/index.md#custom-schema-examples)。复制一个到 `openspec/schemas/<name>`，它就和自己的 schema 一样工作。
 
 我们正在做一个 schema registry，公有的和私有的，这样 schemas 可以按名字安装，而不是手工复制。
 

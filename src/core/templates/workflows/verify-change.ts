@@ -52,7 +52,7 @@ ${PROJECT_ROOT_GUARD}
 
    这返回变更目录、\`contextFiles\`（产出物 ID -> 具体文件路径数组）、\`taskTrackingConfigured\`，以及从 schema 的 \`apply.tracks\` 配置匹配到的所有可读具体文件聚合出的顶层 \`tasks\` 和 \`progress\`。从 \`contextFiles\` 读取所有可用产出物。
 
-   将 apply 的 \`state\` 和 \`instruction\` 视为上下文，而非验证结论。验证过程中不要实现任务或归档变更。
+   将 apply 的 \`state\` 和 \`instruction\` 视为上下文，而非验证结论。验证过程中不要实现任务或归档变更。忽略此响应中的 \`lifecycle\` 和 \`lifecycleError\`。Verify 不运行 Apply 的生命周期动作。
 
 4. **初始化验证报告结构**
 
@@ -266,7 +266,7 @@ ${PROJECT_ROOT_GUARD}
 
    这返回变更目录、\`contextFiles\`（产出物 ID -> 具体文件路径数组）、\`taskTrackingConfigured\`，以及从 schema 的 \`apply.tracks\` 配置匹配到的所有可读具体文件聚合出的顶层 \`tasks\` 和 \`progress\`。从 \`contextFiles\` 读取所有可用产出物。
 
-   将 apply 的 \`state\` 和 \`instruction\` 视为上下文，而非验证结论。验证过程中不要实现任务或归档变更。
+   将 apply 的 \`state\` 和 \`instruction\` 视为上下文，而非验证结论。验证过程中不要实现任务或归档变更。忽略此响应中的 \`lifecycle\` 和 \`lifecycleError\`。Verify 不运行 Apply 的生命周期动作。
 
 4. **初始化验证报告结构**
 

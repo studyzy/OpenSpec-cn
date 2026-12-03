@@ -12,7 +12,7 @@ docs-lab 中的每个页面都从头手工编写。旧的 `docs/` 目录树只�
 
 ## 结构规则
 
-**文件夹即领域。** 每个页面都位于其领域的文件夹中（`start/`、`guides/`、`customize/`、`multi-repo/`、`reference/`、`help/`）；根目录只保留本 README、`message-map.md` 和 `sources.md`。大多数文件夹发布为一个侧边栏分组；`guides/` 发布为 Guides 分组，包含三个可折叠子分组（Understanding OpenSpec、Using OpenSpec、Adopting OpenSpec），全部默认展开（在页面起草完成前从站点拿掉：整个章节在 `website/docs.sync.config.mjs` 中被注释掉，对指南的链接在其重新列入前会回退到 GitHub 上的源）。Reference 包含三个嵌套文件夹（`reference/architecture/`、`reference/schemas/` 和 `reference/configuration/`），各自发布为一个可折叠分组，以 `index.md` 作为其落地页；spec-driven schema 作为单个页面（`reference/schemas/spec-driven/index.md`）发布在 Schemas 分组内。标签和 URL 来自 `website/docs.sync.config.mjs`，因此移动文件永远不会移动 URL。
+**文件夹即领域。** 每个页面都位于其领域的文件夹中（`start/`、`guides/`、`customize/`、`multi-repo/`、`reference/`、`community/`、`help/`）；根目录只保留本 README、`message-map.md` 和 `sources.md`。大多数文件夹发布为一个侧边栏分组；`guides/` 发布为 Guides 分组，包含三个可折叠子分组（Understanding OpenSpec、Using OpenSpec、Adopting OpenSpec），全部默认展开（在页面起草完成前从站点拿掉：整个章节在 `website/docs.sync.config.mjs` 中被注释掉，对指南的链接在其重新列入前会回退到 GitHub 上的源）。Reference 包含三个嵌套文件夹（`reference/architecture/`、`reference/schemas/` 和 `reference/configuration/`），各自发布为一个可折叠分组，以 `index.md` 作为其落地页；spec-driven schema 作为单个页面（`reference/schemas/spec-driven/index.md`）发布在 Schemas 分组内。标签和 URL 来自 `website/docs.sync.config.mjs`，因此移动文件永远不会移动 URL。
 
 **只教一次。** 这个循环（propose、review、apply、archive）只有一个老师；其他每个页面都链接过去，从不重新讲解：
 
@@ -104,9 +104,15 @@ docs-lab 中的每个页面都从头手工编写。旧的 `docs/` 目录树只�
 |---|---|
 | [Migrating from the legacy workflow](help/legacy/migration.md) | 从遗留的 `/openspec:*` 命令迁移到 OPSX。 |
 
+### 社区：示例与项目
+
+| 页面 | 目标 |
+|---|---|
+| [Community](community/index.md) | 发现由 OpenSpec 社区构建的工作流与工具。 |
+
 ## 旧文档
 
-`docs/` 目录树是遗留的，计划是在 docs-lab 覆盖它所负责的内容后移除它。它已经有点变成 AI 垃圾场，所以不会把其中的任何文本带过来（见"每个页面的标准"）。在移除之前它保持不动：修复落在 docs-lab，绝不落在 `docs/`。
+`docs/` 目录树是遗留的，计划是在 docs-lab 覆盖它所负责的内容后移除它。它已经有点变成 AI 垃圾场，所以不会把其中的任何文本带过来（见"每个页面的标准"）。在移除之前它保持不动：修复落在 docs-lab，绝不落在 `docs/`。迁移后的社区目录只是指向已发布 Community 页面的纯链接指针，保留原有的 GitHub 路径与标题。
 
 [`sources.md`](sources.md) 将当前每个 `docs/` 页面映射到这里的去处：起草时的素材来源、切换时的重定向清单。切换步骤在该文件的 [Cutover](sources.md#cutover) 章节中。
 

@@ -7,6 +7,7 @@
 import type { SkillTemplate, CommandTemplate } from '../types.js';
 import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
+import { CREATE_PROJECT_CHECK, CREATE_BEFORE_CHECKPOINT, CREATE_COMPLETED_CHECKPOINT } from './create-checkpoint.js';
 
 const SKILL_APPLY_HANDOFF =
   '计划已就绪，待审核。准备好后，让我来应用它。';
@@ -37,11 +38,18 @@ ${PROJECT_ROOT_GUARD}
 
    **重要提示**：在不了解用户想要构建什么的情况下，请勿继续。
 
-2. **创建变更目录**
+2. **按需创建变更**
+
+   若用户正在继续一个已有变更，跳到第 3 步。
+
+   ${CREATE_PROJECT_CHECK}
+
+   ${CREATE_BEFORE_CHECKPOINT}
+
    \`\`\`bash
    openspec-cn new change "<name>"
    \`\`\`
-   这将在 CLI 解析的规划主目录中创建一个脚手架变更。
+   ${CREATE_COMPLETED_CHECKPOINT}
 
 3. **获取产出物构建顺序**
    \`\`\`bash
@@ -157,11 +165,18 @@ ${PROJECT_ROOT_GUARD}
 
    **重要提示**：在不了解用户想要构建什么的情况下，请勿继续。
 
-2. **创建变更目录**
+2. **按需创建变更**
+
+   若用户正在继续一个已有变更，跳到第 3 步。
+
+   ${CREATE_PROJECT_CHECK}
+
+   ${CREATE_BEFORE_CHECKPOINT}
+
    \`\`\`bash
    openspec-cn new change "<name>"
    \`\`\`
-   这将在 CLI 解析的规划主目录中创建一个脚手架变更。
+   ${CREATE_COMPLETED_CHECKPOINT}
 
 3. **获取产出物构建顺序**
    \`\`\`bash

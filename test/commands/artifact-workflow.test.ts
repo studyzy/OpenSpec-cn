@@ -1573,7 +1573,7 @@ operations:
     it('instructions command help shows description', async () => {
       const result = await runCLI(['instructions', '--help']);
       expect(result.exitCode).toBe(0);
-      expect(result.stdout).toContain('输出制品、apply 或 archive 的增强指令');
+      expect(result.stdout).toContain('输出制品、create、apply 或 archive 的增强指令');
     });
 
     it('templates command help shows description', async () => {

@@ -46,7 +46,8 @@ openspec-cn update
 - **你编辑过的旧文件**：被编辑过的命令文件，或工具自己文件夹中被编辑过的 skill 副本，会被保留并列出。后续章节说明如何处理它们。
 - **OpenSpec 安装的 skills**：像每个 1.x update 一样原地刷新。其中的修改会被替换。`update` 会点名每个发生这种情况的 skill。
 - **链接**：绝不会跟随到项目之外。
-- **项目之外**：`update` 只改动你的全局配置、OpenSpec 在这台机器上记录的项目列表、MiniMax Code 的 `~/.minimax/skills/`，以及 `~/.codex/prompts/` 中的旧 OpenSpec 提示词。从 2.1 起，如果你安装了全局 skills，它还会刷新它们。它只会在使用 `--force` 或经你确认后移除这些提示词。
+- **全局 skills**：仅当项目使用全局 skills 时才更新。
+- **项目之外的其他改动**：`update` 可能会改动你的全局配置与已知项目列表。它只会在使用 `--force` 或经你确认后移除 `~/.codex/prompts/` 中的旧 OpenSpec 提示词。
 
 ## 旧命令及其对应的 skills
 
