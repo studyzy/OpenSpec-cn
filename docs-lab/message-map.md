@@ -33,7 +33,10 @@
 | `delivery` 设置怎么了？ | [Customize › Profiles](customize/profiles.md) 的 Delivery 章节；[Help › Upgrade to 2.0](help/upgrade-to-2.md) | Answered |
 | 用户如何让工作流按自己的方式规划变更：context、rules 和 guidance？ | [Customize › Project configuration](customize/project-config.md) | Answered |
 | 用户如何让制品用英语以外的语言书写？ | [Customize › Project configuration](customize/project-config.md) 的 context 章节中"另一种语言"说明 | Answered |
+| 用户应如何在工作流的特定检查点添加可复用的操作，以及何时应使用生命周期操作而不是 tasks 或其他配置字段？ | [Customize › Lifecycle actions](customize/lifecycle-actions.md) | Answered |
 | 用户应如何改变 OpenSpec 产出的内容？ | [Customize › Schemas](customize/schemas.md)，其中 fork 演练在"Creating your own custom schema" | Answered |
+| 用户应如何在多个项目间共享同一套 OpenSpec 配置？ | [Customize › Presets](customize/presets.md) | Answered |
+| 团队应如何在多个仓库中运行同一个预设集合：里面放什么、如何推广，以及日后如何修改？ | [Guides › Adopting › Presets across repos](guides/presets.md) | Answered |
 | 用户应如何编辑已安装的 skill 提示词？ | 无负责人：`customize/skills.md` 停放（README TODO），直到对 `openspec update` 覆盖编辑有好的答案 | Gap |
 | 用户应如何跨多个仓库运行 OpenSpec？ | [Multi-repo › Stores](multi-repo/stores.md)；[Start › Set up your project](start/setup.md) 从"Pick where OpenSpec lives"路由过去 | Answered |
 | 用户应如何规划跨仓库的变更？ | [Multi-repo › Stores](multi-repo/stores.md) | Answered |

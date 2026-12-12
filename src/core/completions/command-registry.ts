@@ -269,6 +269,11 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         description: 'Schema 覆盖',
         takesValue: true,
       },
+      {
+        name: 'preset',
+        description: '用于 create 的已链接预设',
+        takesValue: true,
+      },
       COMMON_FLAGS.json,
       COMMON_FLAGS.store,
     ],
@@ -332,6 +337,11 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
           {
             name: 'goal',
             description: '随变更存储的可选目标元数据',
+            takesValue: true,
+          },
+          {
+            name: 'preset',
+            description: '要使用的已链接预设',
             takesValue: true,
           },
           {
@@ -402,6 +412,23 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
         description: '注销本地 store 注册但不删除文件',
         acceptsPositional: true,
         positionals: [{ name: 'id' }],
+        flags: [
+          COMMON_FLAGS.json,
+        ],
+      },
+      {
+        name: 'bind',
+        description: '将 store checkout 绑定到本项目',
+        acceptsPositional: true,
+        positionalType: 'path',
+        positionals: [{ name: 'path', type: 'path' }],
+        flags: [
+          COMMON_FLAGS.json,
+        ],
+      },
+      {
+        name: 'unbind',
+        description: '解除 store checkout 的绑定但不删除文件',
         flags: [
           COMMON_FLAGS.json,
         ],
@@ -774,9 +801,37 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       },
       {
         name: 'profile',
-        description: '配置工作流档案（交互式选择器或预设快捷方式）',
+        description: '配置工作流档案（交互式选择器，或按名称指定）',
         acceptsPositional: true,
-        positionals: [{ name: 'preset', optional: true }],
+        positionals: [{ name: 'name', optional: true }],
+        flags: [],
+      },
+    ],
+  },
+  {
+    name: 'preset',
+    description: '将预设链接到项目',
+    flags: [],
+    subcommands: [
+      {
+        name: 'add',
+        description: '从仓库或本地文件夹链接预设',
+        acceptsPositional: true,
+        positionals: [{ name: 'preset-and-repo-or-path', type: 'path', optional: true }],
+        flags: [],
+      },
+      {
+        name: 'update',
+        description: '将已链接的预设更新到其仓库的最新提交',
+        acceptsPositional: true,
+        positionals: [{ name: 'repo', optional: true }],
+        flags: [],
+      },
+      {
+        name: 'extract',
+        description: '将项目的配置提取为一个新预设',
+        acceptsPositional: true,
+        positionals: [{ name: 'preset' }, { name: 'path', type: 'path' }],
         flags: [],
       },
     ],

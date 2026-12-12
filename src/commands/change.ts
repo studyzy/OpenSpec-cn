@@ -6,7 +6,9 @@ import { Validator } from '../core/validation/validator.js';
 import { VALIDATION_MESSAGES } from '../core/validation/constants.js';
 import { ChangeParser } from '../core/parsers/change-parser.js';
 import { Change, Delta } from '../core/schemas/index.js';
+import { prepareLinkedPresets } from '../core/presets/project.js';
 import type { RootOutput } from '../core/root-selection.js';
+import { loadChangePreset } from '../utils/change-metadata.js';
 import { isInteractive } from '../utils/interactive.js';
 import { getActiveChangeIds } from '../utils/item-discovery.js';
 import {
@@ -83,6 +85,17 @@ export class ChangeCommand {
     return path.join(this.rootPath ?? process.cwd(), 'openspec', 'specs');
   }
 
+  /** Gets linked presets ready. Root-aware callers already have. */
+  private async preparePresets(json?: boolean): Promise<void> {
+    if (this.rootPath === undefined) {
+      await prepareLinkedPresets(process.cwd(), (repo) => {
+        if (!json) {
+          console.error(`正在下载预设集合 ${repo}...`);
+        }
+      });
+    }
+  }
+
   /**
    * Show a change proposal.
    * - Text mode: raw markdown passthrough (no filters)
@@ -92,6 +105,7 @@ export class ChangeCommand {
    *   appended in text mode and attached to MODIFIED deltas in JSON mode
    */
   async show(changeName?: string, options?: { json?: boolean; requirementsOnly?: boolean; deltasOnly?: boolean; diff?: boolean; noInteractive?: boolean; rootOutput?: RootOutput }): Promise<void> {
+    await this.preparePresets(options?.json);
     const changesPath = this.getChangesPath();
 
     if (!changeName) {
@@ -123,6 +137,7 @@ export class ChangeCommand {
     if (!isChangeDirectoryName(changesPath, changeDir)) {
       throw new Error(`变更 "${changeName}" 未找到于 ${proposalPath}`);
     }
+    loadChangePreset(changeDir, this.rootPath ?? process.cwd());
 
     try {
       await fs.access(proposalPath);
@@ -508,6 +523,7 @@ export class ChangeCommand {
   }
 
   async validate(changeName?: string, options?: { strict?: boolean; json?: boolean; noInteractive?: boolean }): Promise<void> {
+    await this.preparePresets(options?.json);
     const changesPath = path.join(process.cwd(), 'openspec', 'changes');
     
     if (!changeName) {
@@ -541,6 +557,7 @@ if (!isChangeDirectoryName(changesPath, changeDir)) {
     } catch {
       throw new Error(`在 ${changeDir} 未找到变更 "${changeName}"`);
     }
+    loadChangePreset(changeDir, process.cwd());
 
     const validator = new Validator(options?.strict || false);
     const report = await validator.validateChangeDeltaSpecs(changeDir, {
@@ -592,9 +609,9 @@ if (!isChangeDirectoryName(changesPath, changeDir)) {
     );
     if (conflictIssue) {
       bullets.push('- 此变更声明了 skip_specs（无 spec deltas）：请删除 specs/ 下的文件；如果需求确实发生了变化，则从 .openspec.yaml 中移除 skip_specs');
-      bullets.push('- 只有当 .openspec.yaml 是有效的变更元数据时，skip_specs 才会生效（必须包含 schema: <name>）');
+      bullets.push('- 只有当 .openspec.yaml 是有效的变更元数据时，skip_specs 才会生效（需要已知的 schema 或已链接的预设）');
     } else if (invalidMarkerIssue) {
-      bullets.push('- 请修复 .openspec.yaml，使 skip_specs 标记能够生效（必须包含 schema: <name>）');
+      bullets.push('- 请修复 .openspec.yaml，使 skip_specs 标记能够生效（需要已知的 schema 或已链接的预设）');
       bullets.push('- 或者从 .openspec.yaml 中移除 skip_specs，改为添加 delta specs');
     } else {
       bullets.push('- 确保变更在 specs/ 中有 deltas：使用 ## ADDED/MODIFIED/REMOVED/RENAMED Requirements 标题');

@@ -21,10 +21,11 @@ import { getAvailableChanges } from './workflow/shared.js';
 import { nearestMatches } from '../utils/match.js';
 import { promises as fs } from 'fs';
 import { getTaskProgressDetailForChange, type SchemaGlobCache } from '../utils/task-progress.js';
+import { loadChangePreset } from '../utils/change-metadata.js';
 import { FileSystemUtils } from '../utils/file-system.js';
 import { folderStyleNameProblem } from '../core/id.js';
 import { readConfigParseError } from '../core/project-config.js';
-import { readLifecycleConfigForRoot } from '../core/lifecycle.js';
+import { checkLifecycleConfigs } from '../core/lifecycle.js';
 
 type ItemType = 'change' | 'spec';
 /** Bulk results also carry project config checks (`validate --all` only). */
@@ -361,6 +362,7 @@ export class ValidateCommand {
         process.exitCode = 1;
         return;
       }
+      loadChangePreset(changeDir, root.path);
       const report = await validator.validateChangeDeltaSpecs(changeDir, {
         mainSpecsDir: root.specsDir,
         projectRoot: root.path,
@@ -419,9 +421,9 @@ export class ValidateCommand {
       bullets.push('- 只有 specs 可以按领域嵌套；变更目录始终是平铺的');
     } else if (type === 'change' && conflictIssue) {
       bullets.push('- 此变更声明了 skip_specs（无 spec deltas）：请删除 specs/ 下的文件；如果需求确实发生了变化，则从 .openspec.yaml 中移除 skip_specs');
-      bullets.push('- 只有当 .openspec.yaml 是有效的变更元数据时，skip_specs 才会生效（必须包含 schema: <name> 且指向一个已知的 schema）');
+      bullets.push('- 只有当 .openspec.yaml 是有效的变更元数据时，skip_specs 才会生效（需要已知的 schema 或已链接的预设）');
     } else if (type === 'change' && invalidMarkerIssue) {
-      bullets.push('- 请修复 .openspec.yaml，使 skip_specs 标记能够生效（必须包含 schema: <name> 且指向一个已知的 schema）');
+      bullets.push('- 请修复 .openspec.yaml，使 skip_specs 标记能够生效（需要已知的 schema 或已链接的预设）');
       bullets.push('- 或者从 .openspec.yaml 中移除 skip_specs，改为添加 delta specs');
     } else if (type === 'change') {
       bullets.push('- 确保变更在 specs/ 中有 deltas：使用 ## ADDED/MODIFIED/REMOVED/RENAMED Requirements 标题');
@@ -500,6 +502,7 @@ export class ValidateCommand {
             durationMs: Date.now() - start,
           };
         }
+        loadChangePreset(changeDir, root.path);
         const report = await validator.validateChangeDeltaSpecs(changeDir, {
           mainSpecsDir: root.specsDir,
           projectRoot: root.path,
@@ -510,14 +513,12 @@ export class ValidateCommand {
     }
     // Strict lifecycle config is checked by --all only, so a lifecycle typo
     // never blocks --specs, --changes, or single-item validation.
-    const lifecycle = scope.config ? readLifecycleConfigForRoot(root) : { status: 'unconfigured' as const };
-    const configResults: BulkItemResult[] = lifecycle.status === 'unconfigured' ? [] : [{
+    const lifecycleIssues = scope.config ? checkLifecycleConfigs(root) : null;
+    const configResults: BulkItemResult[] = lifecycleIssues === null ? [] : [{
       id: 'lifecycle',
       type: 'config',
-      valid: lifecycle.status === 'ok',
-      issues: lifecycle.status === 'invalid'
-        ? lifecycle.issues.map((message) => ({ level: 'ERROR' as const, path: 'lifecycle', message }))
-        : [],
+      valid: lifecycleIssues.length === 0,
+      issues: lifecycleIssues.map((message) => ({ level: 'ERROR' as const, path: 'lifecycle', message })),
       durationMs: 0,
     }];
     for (const id of specIds) {

@@ -54,7 +54,7 @@ describe('generateApplyInstructions blocked prerequisites', () => {
 
     expect(instructions.instruction).toContain('schema 会指明哪些是条件性的');
     // Naming the first of several would point at design as often as at specs.
-    expect(instructions.instruction).toContain('openspec instructions <artifact>');
+    expect(instructions.instruction).toContain('openspec-cn instructions <artifact>');
   });
 
   it('drops the chain line once only the required artifact is left', async () => {
@@ -66,7 +66,7 @@ describe('generateApplyInstructions blocked prerequisites', () => {
     expect(instructions.missingPrerequisites).toEqual(['tasks']);
     expect(instructions.instruction).not.toContain('尚未创建');
     expect(instructions.instruction).toContain(
-      'openspec instructions tasks --change my-change'
+      'openspec-cn instructions tasks --change my-change'
     );
   });
 
@@ -87,7 +87,7 @@ describe('generateApplyInstructions blocked prerequisites', () => {
     // `continue` is not in CORE_WORKFLOWS, so the default install never had the
     // skill the old message named.
     expect(instructions.instruction).not.toContain('openspec-continue-change');
-    expect(instructions.instruction).toContain('openspec status --change my-change');
+    expect(instructions.instruction).toContain('openspec-cn status --change my-change');
   });
 
   it('reports no prerequisites once the change is ready to apply', async () => {

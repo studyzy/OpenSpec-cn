@@ -6,6 +6,7 @@
  * its `references/` files.
  */
 import type { SkillTemplate } from '../types.js';
+import { ROUTER_PROJECT_ROOT_GUARD } from './project-root.js';
 
 export const ROUTER_SKILL_NAME = 'openspec';
 
@@ -30,7 +31,7 @@ const ANSWERS = `# 常见问题
 - \`openspec/specs/<capability>/spec.md\`：系统当下的行为，以带场景的需求描述。
 - \`openspec/changes/<name>/\`：一个计划中的变更。通常有 \`proposal.md\`、\`specs/\`（spec 更新）、\`design.md\`（可选）和 \`tasks.md\`。
 - \`openspec/changes/archive/\`：已完成的变更。
-- \`openspec/config.yaml\`：项目的 schema、每个 Agent 都会读到的 \`context\` 行，以及每个制品的 \`rules\`。
+- \`openspec/config.yaml\`：项目的 schema、每个 Agent 都会读到的 \`context\` 行、每个制品的 \`rules\`，以及链接的预设。
 
 ## 查看状态
 
@@ -47,6 +48,7 @@ const ANSWERS = `# 常见问题
 - 升级 OpenSpec 后刷新 skills：\`openspec-cn update\`。
 - 让 Agent 了解这个项目的特定约定：在 \`openspec/config.yaml\` 的 \`context\` 下加一行简短说明。只有在用户认可措辞后才修改文件。
 - 查看或修改制品工作流：\`openspec-cn schemas\` 列出所有 schema，\`openspec-cn templates\` 显示每个制品的模板来自哪里。
+- 在多个项目里使用同一套配置：把它共享为预设。
 
 ### 配置检查与动作
 
@@ -80,6 +82,8 @@ export function getRouterSkillTemplate(): SkillTemplate {
 - \`openspec/changes/<name>/\` 存放一个计划中的变更：proposal、spec 更新、design 和 tasks。
 - 一个变更通常经历：探索（可选）、提案、实施、验证（可选）、归档。归档会更新 specs，并把变更移到 \`openspec/changes/archive/\`。
 
+${ROUTER_PROJECT_ROOT_GUARD}
+
 **当用户不确定时**
 
 如果他问进展如何或下一步做什么，读取 \`references/where-things-stand.md\` 并按它操作。
@@ -110,11 +114,7 @@ export function getRouterSkillTemplate(): SkillTemplate {
 
 **一次做多步**
 
-如果请求包含多步，例如"实现这个变更，然后归档它"，就按顺序、一次一个 skill 地完成。遵循每个 skill 的指令，完成一个再开始下一个。若某个 skill 需要用户输入或不可用，就停下并说明还剩下什么。若已知后续某个 skill 不可用，在开始前就提出来。
-
-**如果本项目尚未使用 OpenSpec**
-
-如果你是自己选中了这个 skill，而 \`openspec-cn list --json\` 报告 \`"root": null\`，就先放下 OpenSpec，正常回答请求。如果用户明确要求 OpenSpec，则提议用 \`openspec-cn init\` 来初始化。`,
+如果请求包含多步，例如"实现这个变更，然后归档它"，就按顺序、一次一个 skill 地完成。遵循每个 skill 的指令，完成一个再开始下一个。若某个 skill 需要用户输入或不可用，就停下并说明还剩下什么。若已知后续某个 skill 不可用，在开始前就提出来。`,
     references: {
       'answers.md': ANSWERS,
       'where-things-stand.md': WHERE_THINGS_STAND,

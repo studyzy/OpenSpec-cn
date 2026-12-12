@@ -598,6 +598,47 @@ export class StoreCommand {
     }
   }
 
+  async bind(targetPath: string, options: StoreJsonOptions = {}): Promise<void> {
+    try {
+      const { bindStoreCheckout } = await import('../core/store/bind.js');
+      const result = await bindStoreCheckout({ targetPath });
+      if (options.json) {
+        printJson({ ...result, status: [] });
+        return;
+      }
+      console.log(
+        result.changed
+          ? `已为项目 ${result.project} 绑定 store '${result.store}' 的检出 ${result.path}`
+          : `store '${result.store}' 已绑定到检出 ${result.path}`
+      );
+      console.log(`绑定文件: ${result.binding}`);
+    } catch (error) {
+      this.handleFailure(
+        options.json,
+        { store: null, project: null, path: null, binding: null, status: [] },
+        error
+      );
+    }
+  }
+
+  async unbind(options: StoreJsonOptions = {}): Promise<void> {
+    try {
+      const { unbindStoreCheckout } = await import('../core/store/bind.js');
+      const result = await unbindStoreCheckout();
+      if (options.json) {
+        printJson({ ...result, status: [] });
+        return;
+      }
+      console.log(
+        result.removed
+          ? `已解除 ${result.project} 的 store 检出绑定。${result.path ? `位于 ${result.path} 的` : ''}检出未被删除。`
+          : `${result.project} 没有 store 检出绑定。`
+      );
+    } catch (error) {
+      this.handleFailure(options.json, { project: null, path: null, removed: false, status: [] }, error);
+    }
+  }
+
   async remove(id: string, options: StoreRemoveOptions = {}): Promise<void> {
     try {
       const target = await prepareStoreCleanup({ id });

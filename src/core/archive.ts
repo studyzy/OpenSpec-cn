@@ -9,12 +9,14 @@ import chalk from 'chalk';
 import {
   emitStoreRootBanner,
   isRootSelectionError,
+  preparePresetsForRoot,
   resolveOpenSpecRoot,
   toRootOutput,
   withStoreFlag,
   type ResolvedOpenSpecRoot,
   isStoreSelectedRoot,
 } from './root-selection.js';
+import { isPresetError } from './presets/errors.js';
 import {
   findSpecUpdates,
   buildUpdatedSpec,
@@ -28,6 +30,7 @@ import { discoverSpecFiles, findUnreadDeltaFiles, hasAnyFileUnder } from '../uti
 import {
   METADATA_FILENAME,
   formatUnknownChangeMetadataKeysMessage,
+  loadChangePreset,
   readRetireCapabilitiesMarker,
   readSkipSpecsMarker,
   readUnknownChangeMetadataKeys,
@@ -354,7 +357,7 @@ function toArchiveDiagnostic(error: unknown): ArchiveDiagnostic {
   if (error instanceof ArchiveBlockedError) {
     return error.diagnostic;
   }
-  if (isRootSelectionError(error)) {
+  if (isRootSelectionError(error) || isPresetError(error)) {
     return error.diagnostic;
   }
   if (error instanceof RetirementCleanupError) {
@@ -1328,6 +1331,7 @@ export class ArchiveCommand {
 
     if (json) {
       try {
+        await preparePresetsForRoot(root, { json });
         const result = await this.run(changeName, options, root, true);
         if (!result) {
           return;
@@ -1340,6 +1344,7 @@ export class ArchiveCommand {
     }
 
     emitStoreRootBanner(root);
+    await preparePresetsForRoot(root);
     await this.run(changeName, options, root, false);
   }
 
@@ -1456,6 +1461,9 @@ export class ArchiveCommand {
         `请把 openspec/changes/${nested.nested[0]}/ 改名为扁平的变更目录，然后再归档。`
       );
     }
+
+    // Stops if the change's preset can't be used, before anything is written.
+    loadChangePreset(changeDir, root.path);
 
     const unknownMetadataKeys = readUnknownChangeMetadataKeys(changeDir);
     const unknownMetadataWarning =

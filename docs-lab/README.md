@@ -51,6 +51,7 @@ docs-lab 中的每个页面都从头手工编写。旧的 `docs/` 目录树只�
 | [Using › Change course](guides/change-course.md) | 修订进行中的变更，或决定从零开始更干净。 |
 | [Adopting › Existing codebases](guides/existing-codebases.md) | 把 OpenSpec 带到代码很多但没有 specs 的代码库：从哪里开始、补什么，以及 specs 如何由此生长。 |
 | [Adopting › Teams](guides/teams.md) | 以团队方式运行 OpenSpec：提交什么、变更如何随 PR 走、何时归档。 |
+| [Adopting › Presets across repos](guides/presets.md) | 在多个仓库中使用同一套 OpenSpec 配置：预设集合里放什么、如何推广，以及日后如何修改。 |
 
 ### Customize：让工作流适配你的项目
 
@@ -59,7 +60,9 @@ docs-lab 中的每个页面都从头手工编写。旧的 `docs/` 目录树只�
 | [Overview](customize/overview.md) | 自定义 OpenSpec 的选项。 |
 | [Profiles](customize/profiles.md) | 选择安装哪些工作流。 |
 | [Project configuration](customize/project-config.md) | 用 config.yaml 中的几行配置让工作流按你想要的方式规划变更。 |
+| [Lifecycle actions](customize/lifecycle-actions.md) | 在 OpenSpec 工作流的关键检查点添加可复用的操作。 |
 | [Schemas](customize/schemas.md) | 改变 OpenSpec 产出的内容：制品、它们的顺序，以及它们的模板。 |
+| [Presets](customize/presets.md) | 在多个项目中使用同一套 OpenSpec 配置。 |
 
 ### Multi-repo（beta）：跨仓库边界规划
 

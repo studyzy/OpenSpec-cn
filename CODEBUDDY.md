@@ -110,7 +110,7 @@ src/
 
 6. **汉化范围**: 界面文字、文档、模板已汉化。代码标识符、CLI 参数名保持英文。`src/` 中中文字符串用 `// 中文注释` 标注。
 
-7. **2.0 只安装 skills**: 项目 skills 只写一份到 `.agents/skills/`；不读该目录的工具（Claude Code、Kiro、CodeBuddy 等，见 `SKILL_LINKED_TOOL_IDS`）从其自身文件夹建立链接。MiniMax Code 例外，写全局 `~/.minimax/skills/`。原本由 `delivery` 设置的 skills/commands 二选一已退役：值仍会被读取，但不再影响安装内容；`command-generation/adapters` 仅保留用于识别并清理旧版生成的文件。2.1 起新增机器级（global）安装：`openspec-cn init --global` / `update --global` 通过 `skills` 安装器把 skills 装到 `~/.agents/skills/`，`--scope project|global` 与 `skills: global` 配置决定项目使用哪一份。2.1.1 起 skills 由包内 `src/core/templates/` 生成到临时目录再交给安装器，不再克隆 GitHub tag——离线可用、不需要 Git，且 text 始终与所装版本一致；全局安装会把来源记进 `skills` 包的锁文件（`studyzy/OpenSpec-cn`），项目安装则通过 `skills-lock.json` 的来源字段识别 `npx skills add` 装入的 skills。2.2 起新增 `openspec` 路由 skill（统一入口，随每个 profile 安装，不计入 12 个工作流），skills 可带 `references/` 子目录存放补充细节，安装、更新、移除都按整个文件夹处理。
+7. **2.0 只安装 skills**: 项目 skills 只写一份到 `.agents/skills/`；不读该目录的工具（Claude Code、Kiro、CodeBuddy 等，见 `SKILL_LINKED_TOOL_IDS`）从其自身文件夹建立链接。MiniMax Code 例外，写全局 `~/.minimax/skills/`。原本由 `delivery` 设置的 skills/commands 二选一已退役：值仍会被读取，但不再影响安装内容；`command-generation/adapters` 仅保留用于识别并清理旧版生成的文件。2.1 起新增机器级（global）安装：`openspec-cn init --global` / `update --global` 通过 `skills` 安装器把 skills 装到 `~/.agents/skills/`，`--scope project|global` 与 `skills: global` 配置决定项目使用哪一份。2.1.1 起 skills 由包内 `src/core/templates/` 生成到临时目录再交给安装器，不再克隆 GitHub tag——离线可用、不需要 Git，且 text 始终与所装版本一致；全局安装会把来源记进 `skills` 包的锁文件（`studyzy/OpenSpec-cn`），项目安装则通过 `skills-lock.json` 的来源字段识别 `npx skills add` 装入的 skills。2.2 起新增 `openspec` 路由 skill（统一入口，随每个 profile 安装，不计入 12 个工作流），skills 可带 `references/` 子目录存放补充细节，安装、更新、移除都按整个文件夹处理。2.3 起 `openspec/config.yaml` 支持 `lifecycle:` 动作与 `openspec-cn lifecycle actions`；2.4 起新增跨项目复用的 `presets:` 预设（`openspec-cn preset add|update|extract`）与 `checkout: dedicated` 独立 store 检出（`openspec-cn store bind|unbind`），`update --dry-run --json` 增加 `asks` 字段，路由 skill 改用共享的项目根目录 guard（由 CLI 诊断的 `recovery` 字段决定修复方式）。
 
 ## OpenSpec 开发工作流
 
@@ -166,8 +166,8 @@ EXPECTED_FUNCTION_HASHES 和 EXPECTED_GENERATED_SKILL_CONTENT_HASHES 会因为�
 
 ## 合入上游版本
 
-1. `git fetch offical --tags`，确认 `git merge-base HEAD v<版本>` 是上次合入的上游 tag。
-2. `git merge --no-commit v<版本>`，逐个解决冲突。
+1. `git fetch offical 'refs/tags/*:refs/remotes/offical/tags/*'`，确认 `git merge-base HEAD refs/remotes/offical/tags/v<版本>` 是上次合入的上游提交（即上一次合并提交的第二父提交）。本地发布 tag 与上游同名，`git fetch offical --tags` 会失败，不要用 `--force`；上游引用一律从 `refs/remotes/offical/tags/` 读，不要用裸 `v<版本>`。
+2. `git merge --no-commit --no-ff refs/remotes/offical/tags/v<版本>`，逐个解决冲突。
 3. 身份适配：npm 包 `@studyzy/openspec-cn`、命令 `openspec-cn`、独立二进制 `openspec-cn`/`openspec-cn.exe`、仓库与下载源 `studyzy/OpenSpec-cn`。目录 `openspec/`、schema 名、env 变量名（`OPENSPEC_*`）、skill 名（`openspec-*`）保持不变。
 4. 新增或改动的用户可见文案按 `TRANSLATION_GLOSSARY.md` 汉化；`docs-lab/` 是当前文档来源，需一并汉化（`docs/` 为遗留目录，可不动）。
 5. 更新 `CODEBUDDY.md`、`README.md`、`TRANSLATION_GLOSSARY.md` 中受影响的事实。

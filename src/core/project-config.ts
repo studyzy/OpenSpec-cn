@@ -71,10 +71,16 @@ export const ProjectConfigSchema = z.object({
   // Optional: the declared default store. Only consulted by root
   // resolution when this openspec/ directory is config-only (no specs/
   // or changes/); a fallback, never an override.
+  // `store: <id>` uses the registered (shared) checkout. The map form can
+  // ask for a checkout dedicated to this project directory. Root resolution
+  // parses this strictly through readStorePointer.
   store: z
-    .string()
+    .union([
+      z.string(),
+      z.object({ id: z.string(), checkout: z.enum(['shared', 'dedicated']).optional() }).strict(),
+    ])
     .optional()
-    .describe('当不存在本地规划结构时作为 OpenSpec 根目录使用的 Store id'),
+    .describe('当不存在本地规划结构时作为 OpenSpec 根目录使用的 store：一个 id，或 { id, checkout } 映射'),
 
   // Optional: GitHub Copilot integration preferences. `cloudAgent` is the
   // opt-in for generating the Copilot cloud coding-agent files (a GitHub
@@ -128,12 +134,12 @@ export function loadOperationInputs(
   };
 }
 
-function parseOperations(raw: unknown): OperationsConfig | undefined {
+function parseOperations(raw: unknown, warn: Warn): OperationsConfig | undefined {
   if (raw === undefined) {
     return undefined;
   }
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
-    console.warn(`配置中的 'operations' 字段无效（必须是对象）`);
+    warn(`配置中的 'operations' 字段无效（必须是对象）`);
     return undefined;
   }
 
@@ -142,7 +148,7 @@ function parseOperations(raw: unknown): OperationsConfig | undefined {
 
   for (const [operationId, value] of Object.entries(raw)) {
     if (!supported.has(operationId)) {
-      console.warn(
+      warn(
         `配置中的操作 ID '${operationId}' 未知。支持的操作 ID：${OPERATION_IDS.join(', ')}`
       );
       continue;
@@ -150,7 +156,7 @@ function parseOperations(raw: unknown): OperationsConfig | undefined {
 
     const typedOperationId = operationId as OperationId;
     if (!value || typeof value !== 'object' || Array.isArray(value)) {
-      console.warn(
+      warn(
         `配置中的 'operations.${operationId}' 字段无效（必须是对象），将忽略此操作`
       );
       continue;
@@ -159,7 +165,7 @@ function parseOperations(raw: unknown): OperationsConfig | undefined {
     const operation = value as Record<string, unknown>;
     const unknownFields = Object.keys(operation).filter((field) => field !== 'guidance');
     if (unknownFields.length > 0) {
-      console.warn(
+      warn(
         `'operations.${operationId}' 中存在未知字段：${unknownFields.join(', ')}。支持的字段：guidance`
       );
     }
@@ -170,7 +176,7 @@ function parseOperations(raw: unknown): OperationsConfig | undefined {
 
     const guidanceResult = z.array(z.string()).safeParse(operation.guidance);
     if (!guidanceResult.success) {
-      console.warn(
+      warn(
         `操作 '${operationId}' 的 guidance 必须是字符串数组，将忽略该操作的 guidance`
       );
       continue;
@@ -178,7 +184,7 @@ function parseOperations(raw: unknown): OperationsConfig | undefined {
 
     const guidance = guidanceResult.data.filter((entry) => entry.length > 0);
     if (guidance.length < guidanceResult.data.length) {
-      console.warn(
+      warn(
         `操作 '${operationId}' 的部分 guidance 是空字符串，将忽略这些条目`
       );
     }
@@ -354,6 +360,98 @@ function describeYamlType(value: unknown): string {
   return `a ${type}`;
 }
 
+type Warn = (message: string) => void;
+
+/** Settings that a project's config.yaml and a preset can both have. */
+export type Settings = Pick<ProjectConfig, 'context' | 'rules' | 'operations'> & {
+  schema?: string;
+};
+
+/**
+ * Parses the settings that config.yaml and presets share. Each field is
+ * checked on its own: a bad value is left out with a warning.
+ */
+export function parseSettings(raw: Record<string, unknown>, warn: Warn): Settings {
+  const config: Settings = {};
+
+  // Parse schema field using Zod
+  const schemaField = z.string().min(1);
+  const schemaResult = schemaField.safeParse(raw.schema);
+  if (schemaResult.success) {
+    config.schema = schemaResult.data;
+  } else if (raw.schema !== undefined) {
+    warn(`配置中的 'schema' 字段无效（必须是非空字符串）`);
+  }
+
+  // Parse context field with size limit
+  if (raw.context !== undefined) {
+    const contextField = z.string();
+    const contextResult = contextField.safeParse(raw.context);
+
+    if (contextResult.success) {
+      const contextSize = Buffer.byteLength(contextResult.data, 'utf-8');
+      if (contextSize > MAX_CONTEXT_SIZE) {
+        warn(
+          `Context 过大（${(contextSize / 1024).toFixed(1)}KB，限制：${MAX_CONTEXT_SIZE / 1024}KB）`
+        );
+        warn(`忽略 context 字段`);
+      } else {
+        config.context = contextResult.data;
+      }
+    } else {
+      warn(`配置中的 'context' 字段无效（必须是字符串）`);
+    }
+  }
+
+  // Parse rules field using Zod
+  if (raw.rules !== undefined) {
+    const rulesField = z.record(z.string(), z.array(z.string()));
+
+    // First check if it's an object structure (guard against null since typeof null === 'object')
+    if (typeof raw.rules === 'object' && raw.rules !== null && !Array.isArray(raw.rules)) {
+      // Artifact ids are intentionally not restricted to the built-in naming
+      // convention, so keys such as "constructor" remain valid for custom
+      // schemas. A null-prototype map preserves those keys as data without
+      // letting "__proto__" mutate the lookup object's prototype.
+      const parsedRules: Record<string, string[]> = Object.create(null);
+      let hasValidRules = false;
+
+      for (const [artifactId, rules] of Object.entries(raw.rules)) {
+        const rulesArrayResult = z.array(z.string()).safeParse(rules);
+
+        if (rulesArrayResult.success) {
+          // Filter out empty strings
+          const validRules = rulesArrayResult.data.filter((r) => r.length > 0);
+          if (validRules.length > 0) {
+            parsedRules[artifactId] = validRules;
+            hasValidRules = true;
+          }
+          if (validRules.length < rulesArrayResult.data.length) {
+            warn(
+              `'${artifactId}' 的部分 rules 是空字符串，已忽略`
+            );
+          }
+        } else {
+          warn(describeRulesShapeError(artifactId, rules));
+        }
+      }
+
+      if (hasValidRules) {
+        config.rules = parsedRules;
+      }
+    } else {
+      warn(`配置中的 'rules' 字段无效（必须是对象）`);
+    }
+  }
+
+  const operations = parseOperations(raw.operations, warn);
+  if (operations) {
+    config.operations = operations;
+  }
+
+  return config;
+}
+
 /**
  * Read and parse openspec/config.yaml from project root.
  * Uses resilient parsing - validates each field independently using Zod safeParse.
@@ -388,97 +486,22 @@ export function readProjectConfig(projectRoot: string): ProjectConfig | null {
       return null;
     }
 
-    const config: Partial<ProjectConfig> = {};
-
-    // Parse schema field using Zod
-    const schemaField = z.string().min(1);
-    const schemaResult = schemaField.safeParse(raw.schema);
-    if (schemaResult.success) {
-      config.schema = schemaResult.data;
-    } else if (raw.schema !== undefined) {
-      console.warn(`配置中的 'schema' 字段无效（必须是非空字符串）`);
-    }
-
-    // Parse context field with size limit
-    if (raw.context !== undefined) {
-      const contextField = z.string();
-      const contextResult = contextField.safeParse(raw.context);
-
-      if (contextResult.success) {
-        const contextSize = Buffer.byteLength(contextResult.data, 'utf-8');
-        if (contextSize > MAX_CONTEXT_SIZE) {
-          console.warn(
-            `Context 过大（${(contextSize / 1024).toFixed(1)}KB，限制：${MAX_CONTEXT_SIZE / 1024}KB）`
-          );
-          console.warn(`忽略 context 字段`);
-        } else {
-          config.context = contextResult.data;
-        }
-      } else {
-        console.warn(`配置中的 'context' 字段无效（必须是字符串）`);
-      }
-    }
-
-    // Parse rules field using Zod
-    if (raw.rules !== undefined) {
-      const rulesField = z.record(z.string(), z.array(z.string()));
-
-      // First check if it's an object structure (guard against null since typeof null === 'object')
-      if (typeof raw.rules === 'object' && raw.rules !== null && !Array.isArray(raw.rules)) {
-        // Artifact ids are intentionally not restricted to the built-in naming
-        // convention, so keys such as "constructor" remain valid for custom
-        // schemas. A null-prototype map preserves those keys as data without
-        // letting "__proto__" mutate the lookup object's prototype.
-        const parsedRules: Record<string, string[]> = Object.create(null);
-        let hasValidRules = false;
-
-        for (const [artifactId, rules] of Object.entries(raw.rules)) {
-          const rulesArrayResult = z.array(z.string()).safeParse(rules);
-
-          if (rulesArrayResult.success) {
-            // Filter out empty strings
-            const validRules = rulesArrayResult.data.filter((r) => r.length > 0);
-            if (validRules.length > 0) {
-              parsedRules[artifactId] = validRules;
-              hasValidRules = true;
-            }
-            if (validRules.length < rulesArrayResult.data.length) {
-              console.warn(
-                `'${artifactId}' 的部分 rules 是空字符串，已忽略`
-              );
-            }
-          } else {
-            console.warn(describeRulesShapeError(artifactId, rules));
-          }
-        }
-
-        if (hasValidRules) {
-          config.rules = parsedRules;
-        }
-      } else {
-        console.warn(`配置中的 'rules' 字段无效（必须是对象）`);
-      }
-    }
-
-    const operations = parseOperations(raw.operations);
-    if (operations) {
-      config.operations = operations;
-    }
+    const config: Partial<ProjectConfig> = parseSettings(raw, (message) => console.warn(message));
 
     const references = parseDeclarationList(raw.references);
     if (references) {
       config.references = references;
     }
 
-    // Parse store pointer field: a string, or dropped with a warning.
+    // Parse store pointer field: an id or a valid map, or dropped with a warning.
     // (Root resolution does NOT use this parse — it uses readStorePointer
     // below, which errors on malformed pointers instead of dropping.)
     if (raw.store !== undefined) {
-      if (typeof raw.store === 'string') {
-        config.store = raw.store;
+      if (parseStoreDeclaration(raw.store).kind === 'ok') {
+        config.store = raw.store as ProjectConfig['store'];
       } else {
         console.warn(
-          `警告：忽略 ${configPathForWarnings(projectRoot)} 中无效的 store: 字段（必须是单个 store id 字符串）。`
+          `警告：忽略 ${configPathForWarnings(projectRoot)} 中无效的 store: 字段（必须是 store id，或含 id 与 checkout 的映射）。`
         );
       }
     }
@@ -658,15 +681,54 @@ export function suggestSchemas(
 // Store pointer (declared default store)
 // -----------------------------------------------------------------------------
 
+export type StoreCheckoutMode = 'shared' | 'dedicated';
+export type StorePointerMalformed = 'unparseable' | 'non_string' | 'invalid_map';
+
 export interface StorePointerRead {
-  /** The declared store id, when present and a string. */
+  /** The declared store id, when present and valid. */
   value?: string;
   /** Set when the pointer cannot be trusted: the config file could not be
-   * read as YAML, or the store key is present but not a string. An empty
-   * or comments-only config is NOT malformed - it simply has no pointer. */
-  malformed?: 'unparseable' | 'non_string';
+   * read as YAML, or the store key is present but is neither an id nor a
+   * valid map. An empty or comments-only config is NOT malformed - it simply
+   * has no pointer. */
+  malformed?: StorePointerMalformed;
+  /**
+   * Which checkout of the declared store this project uses. `dedicated`
+   * requires a binding for this project directory (see store/binding.ts).
+   * Absent means `shared`: the globally registered checkout.
+   */
+  checkout?: StoreCheckoutMode;
   /** Absolute path of the config file actually read, or null when none exists. */
   filePath: string | null;
+}
+
+export type StoreDeclaration =
+  | { kind: 'ok'; id: string; checkout?: StoreCheckoutMode }
+  | { kind: 'non_string' }
+  | { kind: 'invalid_map' };
+
+/**
+ * The two shapes of `store:`. A plain id means the registered checkout. The
+ * map form keeps store settings under `store:`, and a CLI that predates it
+ * refuses the map instead of quietly using the shared checkout. Strict: an
+ * unknown key or value is an error, never a default.
+ */
+export function parseStoreDeclaration(value: unknown): StoreDeclaration {
+  if (typeof value === 'string') {
+    return { kind: 'ok', id: value };
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    return { kind: 'non_string' };
+  }
+  const { id, checkout, ...unknown } = value as Record<string, unknown>;
+  if (
+    typeof id !== 'string' ||
+    Object.keys(unknown).length > 0 ||
+    (checkout !== undefined && checkout !== 'shared' && checkout !== 'dedicated')
+  ) {
+    return { kind: 'invalid_map' };
+  }
+  return { kind: 'ok', id, ...(checkout ? { checkout } : {}) };
 }
 
 /**
@@ -694,10 +756,15 @@ export function readStorePointer(projectRoot: string): StorePointerRead {
     if (value === undefined) {
       return { filePath: configPath };
     }
-    if (typeof value === 'string') {
-      return { value, filePath: configPath };
+    const declaration = parseStoreDeclaration(value);
+    if (declaration.kind !== 'ok') {
+      return { malformed: declaration.kind, filePath: configPath };
     }
-    return { malformed: 'non_string', filePath: configPath };
+    return {
+      value: declaration.id,
+      ...(declaration.checkout ? { checkout: declaration.checkout } : {}),
+      filePath: configPath,
+    };
   } catch {
     return { malformed: 'unparseable', filePath: configPath };
   }
@@ -714,10 +781,27 @@ export function resolveConfigFilePath(projectRoot: string): string | null {
 }
 
 /** Human rendering of a malformed pointer reason, shared by every surface. */
-export function storePointerProblem(reason: 'unparseable' | 'non_string'): string {
-  return reason === 'unparseable'
-    ? '配置文件无法按 YAML 解析'
-    : 'store 键必须是单个 store id 字符串';
+export function storePointerProblem(reason: StorePointerMalformed): string {
+  switch (reason) {
+    case 'unparseable':
+      return '配置文件无法按 YAML 解析';
+    case 'non_string':
+      return 'store 键必须是 store id，或含 id 与 checkout 的映射';
+    case 'invalid_map':
+      return "store 映射需要 id，且只能额外添加值为 'shared' 或 'dedicated' 的 checkout";
+  }
+}
+
+/** The edit that repairs a malformed pointer, shared by every surface. */
+export function storePointerFix(reason: StorePointerMalformed, filePath: string): string {
+  switch (reason) {
+    case 'unparseable':
+      return `修复 ${filePath} 中的 YAML 语法。`;
+    case 'non_string':
+      return `编辑 ${filePath} 使 store 键为已注册的 store id，或移除它。`;
+    case 'invalid_map':
+      return `编辑 ${filePath}，使 store 为 id，或含 id 与可选 checkout（'shared' 或 'dedicated'）的映射。`;
+  }
 }
 
 export interface OpenSpecDirClassification {

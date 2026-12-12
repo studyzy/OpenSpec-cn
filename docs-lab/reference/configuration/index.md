@@ -9,3 +9,4 @@
 | [CLI 设置（config.json）](config-json.md) | `~/.config/openspec/config.json`（Windows 不同） | openspec-cn CLI 在你的机器上的行为方式 |
 | [环境变量](environment-variables.md) | 你的 shell 或 CI 环境 | 遥测退出开关，以及配置和数据目录的位置 |
 | Stores | `~/.local/share/openspec/stores/`（Windows 不同） | 多仓库 store 背后的注册表与元数据 |
+| [下载的预设集合](config-yaml.md#downloads) | `~/.local/share/openspec/presets/`（Windows 不同） | 项目从 git 仓库链接的预设 |

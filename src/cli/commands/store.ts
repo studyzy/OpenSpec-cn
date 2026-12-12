@@ -56,6 +56,24 @@ export function registerStoreCommand(program: Command): void {
     });
 
   store
+    .command('bind <path>')
+    .description('将 store 检出绑定到此项目')
+    .option('--json', '以 JSON 格式输出')
+    .action(async (targetPath: string, options: StoreJsonOptions) => {
+      const storeCommand = await loadStoreCommand();
+      await storeCommand.bind(targetPath, options);
+    });
+
+  store
+    .command('unbind')
+    .description('解除 store 检出的绑定而不删除文件')
+    .option('--json', '以 JSON 格式输出')
+    .action(async (options: StoreJsonOptions) => {
+      const storeCommand = await loadStoreCommand();
+      await storeCommand.unbind(options);
+    });
+
+  store
     .command('remove <id>')
     .description('清除本地 store 注册记录并删除其本地文件夹')
     .option('--yes', '确认删除本地 store 文件夹')

@@ -1160,7 +1160,7 @@ openspec-cn config <subcommand> [options]
 | `unset <key>` | 移除一个键 |
 | `reset` | 重置为默认值 |
 | `edit` | 在 `$EDITOR` 中打开 |
-| `profile [preset]` | 交互式或通过预设配置工作流 profile |
+| `profile [name]` | 交互式或按名称配置工作流 profile |
 
 **示例:**
 

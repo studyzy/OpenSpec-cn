@@ -7,7 +7,7 @@
 - `openspec/specs/<capability>/spec.md`：系统当下的行为，以带场景的需求描述。
 - `openspec/changes/<name>/`：一个计划中的变更。通常有 `proposal.md`、`specs/`（spec 更新）、`design.md`（可选）和 `tasks.md`。
 - `openspec/changes/archive/`：已完成的变更。
-- `openspec/config.yaml`：项目的 schema、每个 Agent 都会读到的 `context` 行，以及每个制品的 `rules`。
+- `openspec/config.yaml`：项目的 schema、每个 Agent 都会读到的 `context` 行、每个制品的 `rules`，以及链接的预设。
 
 ## 查看状态
 
@@ -24,6 +24,7 @@
 - 升级 OpenSpec 后刷新 skills：`openspec-cn update`。
 - 让 Agent 了解这个项目的特定约定：在 `openspec/config.yaml` 的 `context` 下加一行简短说明。只有在用户认可措辞后才修改文件。
 - 查看或修改制品工作流：`openspec-cn schemas` 列出所有 schema，`openspec-cn templates` 显示每个制品的模板来自哪里。
+- 在多个项目里使用同一套配置：把它共享为预设。
 
 ### 配置检查与动作
 

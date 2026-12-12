@@ -153,6 +153,10 @@ function printHumanHealth(health: RelationshipHealth, declaredReferenceCount: nu
     const metadataNote = health.store.metadata.valid ? '元数据正常' : '元数据异常';
     console.log(`  存储：${health.store.id} (${metadataNote})`);
   }
+  if (health.root.binding) {
+    console.log(`  已绑定的检出：${health.root.path}`);
+    console.log(`  绑定文件：${health.root.binding}`);
+  }
   printDiagnosticLines('  ', [...health.root.status, ...(health.store?.status ?? [])]);
 
   // "(none declared)" must never lie: self-references are omitted from
@@ -188,7 +192,12 @@ export async function doctorCommand(options: DoctorOptions): Promise<void> {
   try {
     const root = await resolveRootForCommand(
       { store: options.store, storePath: options.storePath },
-      { json: options.json, failurePayload: FAILURE_PAYLOAD, allowImplicitRoot: false }
+      {
+        json: options.json,
+        failurePayload: FAILURE_PAYLOAD,
+        allowImplicitRoot: false,
+        preparePresets: false,
+      }
     );
     if (!root) {
       return;

@@ -7,6 +7,7 @@ import type { ArchiveOptions } from '../core/archive.js';
 import type { LifecycleActionsOptions } from '../commands/lifecycle.js';
 import { registerSpecCommand } from './commands/spec.js';
 import { registerConfigCommand } from './commands/config.js';
+import { registerPresetCommand } from './commands/preset.js';
 import { registerSchemaCommand } from './commands/schema.js';
 import { registerStoreCommand } from './commands/store.js';
 import { registerDoctorCommand } from './commands/doctor.js';
@@ -66,6 +67,17 @@ async function failWithError(
     console.error(`修复：${fix}`);
   }
   process.exitCode = process.exitCode ?? 1;
+}
+
+/** Reports an error from a deprecated `openspec change` command. */
+async function failChangeCommand(error: unknown, json: boolean | undefined): Promise<void> {
+  const { isPresetError } = await import('../core/presets/errors.js');
+  if (isPresetError(error)) {
+    await failWithError(error, { enabled: json });
+    return;
+  }
+  console.error(`错误：${(error as Error).message}`);
+  process.exitCode = 1;
 }
 
 const program = new Command();
@@ -351,7 +363,8 @@ program
       }
 
       // A dry run reports the plan and nothing else: no network check, no
-      // upgrade prompt, no output that would break --json.
+      // upgrade prompt, no output that would break --json. Its `asks` therefore
+      // excludes the CLI upgrade prompt below.
       if (options?.dryRun) {
         const [{ UpdateCommand }, { formatUpdatePlan }] = await Promise.all([
           import('../core/update.js'),
@@ -450,7 +463,7 @@ program
       // postAction telemetry flush, as the upgrade paths above already do.
       await failWithError(error, {
         enabled: options?.dryRun && options?.json,
-        payload: { changes: [], notes: [], failures: [] },
+        payload: { changes: [], notes: [], failures: [], asks: false },
         fallbackCode: 'update_error',
       });
     }
@@ -570,8 +583,7 @@ changeCmd
       const changeCommand = new ChangeCommand();
       await changeCommand.show(changeName, options);
     } catch (error) {
-      console.error(`错误：${(error as Error).message}`);
-      process.exitCode = 1;
+      await failChangeCommand(error, options?.json);
     }
   });
 
@@ -609,8 +621,7 @@ changeCmd
       // a routine outcome, not an error: a change that fails validation.
       await changeCommand.validate(changeName, options);
     } catch (error) {
-      console.error(`错误：${(error as Error).message}`);
-      process.exitCode = 1;
+      await failChangeCommand(error, options?.json);
     }
   });
 
@@ -640,6 +651,7 @@ program
 
 registerSpecCommand(program);
 registerConfigCommand(program);
+registerPresetCommand(program);
 registerSchemaCommand(program);
 registerStoreCommand(program);
 registerDoctorCommand(program);
@@ -823,6 +835,7 @@ program
   .description('输出制品、create、apply 或 archive 的增强指令')
   .option('--change <id>', '变更名称')
   .option('--schema <name>', 'Schema 覆盖（从 config.yaml 自动检测）')
+  .option('--preset <name>', '用于 create 的已链接预设（默认：第一个已链接的预设）')
   .option('--json', '以 JSON 格式输出')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())
@@ -835,9 +848,15 @@ program
         instructionsCommand,
       } = await import('../commands/workflow/instructions.js');
       // Workflow instruction surfaces are reserved command branches, not artifacts.
-      // `create` takes no --change or --schema, so with either flag it stays an
-      // artifact read (custom schemas may define an artifact named `create`).
-      if (artifactId === 'create' && !options.change && !options.schema) {
+      // `create` takes no --change, so with that flag it stays an artifact read
+      // (custom schemas may define an artifact named `create`).
+      const isCreate = artifactId === 'create' && !options.change;
+      if (options.preset !== undefined && !isCreate) {
+        throw new Error(
+          '--preset 仅可用于 openspec-cn instructions create。变更已有自己的预设或 schema。'
+        );
+      }
+      if (isCreate) {
         await createInstructionsCommand(options);
       } else if (artifactId === 'apply') {
         await applyInstructionsCommand(options);
@@ -923,7 +942,8 @@ newCmd
   .description('创建新的变更目录')
   .option('--description <text>', '添加到 README.md 的描述')
   .option('--goal <text>', '随变更存储的可选目标元数据')
-  .option('--schema <name>', `要使用的工作流 Schema（默认：${DEFAULT_SCHEMA}）`)
+  .option('--preset <name>', '要使用的已链接预设（默认：第一个已链接的预设）')
+  .option('--schema <name>', `不使用预设时要使用的工作流 Schema（默认：${DEFAULT_SCHEMA}）`)
   .option('--json', '以 JSON 格式输出')
   .option('--store <id>', STORE_OPTION_DESCRIPTION)
   .addOption(hiddenStorePathOption())

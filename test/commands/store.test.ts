@@ -1241,7 +1241,7 @@ describe('store command', { timeout: 30_000 }, () => {
       expect(result.exitCode).toBe(1);
       expect(result.stderr).toContain("错误: 'openspec-cn store' 的未知命令 'new'。");
       expect(result.stderr).toContain(
-        'setup, register, unregister, remove, list (ls), doctor'
+        'setup, register, unregister, bind, unbind, remove, list (ls), doctor'
       );
       expect(result.stderr).toContain('openspec-cn new change billing-rework --store <id>');
     });

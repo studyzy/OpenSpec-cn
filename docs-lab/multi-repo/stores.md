@@ -197,7 +197,7 @@ web-app  (code repo)
 
 OpenSpec 把制品写入两个地方之一：你项目的 `openspec/` 文件夹，或 store 的。它按这个顺序选择，第一个适用的选项胜出：
 
-1. **命令上的 `--store <id>`。** 永远胜出，从任何目录。
+1. **命令上的 `--store <id>`。** 永远胜出，从任何目录。它选择指定的 store：OpenSpec 先使用该 store 当前的检出，必要时改用项目的[独立检出](#using-stores-with-git-worktrees)，否则使用已注册的检出。若所需的独立检出不可用，命令会失败。
 2. **你项目的 `openspec/` 文件夹。** 如果你的项目有自己的 `specs/` 或 `changes/` 文件夹，OpenSpec 使用它们。
 3. **你项目里的 `store:` 行。** store-only 项目记录其 store 的方式。
 4. **你机器上的 `defaultStore`。** 以上都不适用时的回退。
@@ -228,7 +228,7 @@ No active changes. Create one with: openspec-cn new change <name> --store team-p
 ```
 
 - **没有这一行**：在 store-only 项目里运行一条普通命令，OpenSpec 会带着列出你已注册 stores 的错误停下来。
-- **提交它**：克隆你项目的队友也会拿到这一行。他们仍需要在各自机器上注册 store（[设置一个 store 的第 3 步](#set-up-a-store)），否则 OpenSpec 会报错并让他们注册。
+- **提交它**：克隆你项目的队友也会拿到这一行。使用默认的共享检出时，他们仍需要在各自机器上注册 store（[设置一个 store 的第 3 步](#set-up-a-store)），否则 OpenSpec 会报错并让他们注册。独立检出参见[在 Git worktree 中使用 store](#using-stores-with-git-worktrees)。
 - **和真实文件夹并列**：如果你的项目也有 `specs/` 或 `changes/` 文件夹，OpenSpec 使用那些并忽略这一行，同时给出警告。
 
 ### 在仅有 store 的仓库中安装集成
@@ -247,6 +247,70 @@ openspec-cn init --scope project --tools claude
 OpenSpec 拒绝从代码仓库的子目录执行此命令。请在仓库根目录运行。
 
 OpenSpec 同样拒绝在此处使用 `--language`，因为语言属于外部 store 的配置。请在 store 根目录运行 init，或直接编辑该配置。
+
+<a id="using-stores-with-git-worktrees"></a>
+
+### 在 Git worktree 中使用 store
+
+默认情况下，仅有 store 的项目的各个 Git worktree 共用同一个 store 检出。两个分别在 `web-app` 的 `feat/auth` 和 `feat/billing` 上工作的 Agent，可能同时在 `team-plans` 的 `main` 上编辑 specs 和 changes。
+
+**共享 store 检出（默认）**
+
+```
+web-app worktrees                Store checkout
+
+Session A (feat/auth)    ──┐
+                           ├── team-plans (main)
+Session B (feat/billing) ──┘
+```
+
+使用独立检出后，每个 worktree 都可以使用自己的 store 检出。你的 Agent 可以在两个仓库中分别工作在不同分支上。
+
+**独立 store 检出**
+
+```
+web-app worktrees                Store checkouts
+
+Session A (feat/auth)    ───── team-plans (feat/auth)
+
+Session B (feat/billing) ───── team-plans (feat/billing)
+```
+
+store 的分支不必与代码分支一致。由你或你的 Agent 选择使用哪些分支。
+
+#### 启用独立检出
+
+项目 `openspec/config.yaml` 中的 `checkout` 设置有两个取值：
+
+| 取值 | 使用哪个 store 检出？ |
+| --- | --- |
+| `shared`（默认） | 你机器上注册的检出。 |
+| `dedicated` | 为这个 worktree 或克隆单独建立的检出。 |
+
+省略 `checkout`，或使用 `store: team-plans`，都保持共享检出。
+
+要使用独立检出，先[升级 OpenSpec 并刷新 Agent skills](../start/installation.md#updating)。运行 `openspec-cn update` 刷新 skills。较旧的 CLI 版本不支持 `store:` 的映射形式。
+
+然后在代码仓库中按如下设置并提交：
+
+```yaml
+# web-app/openspec/config.yaml
+store:
+  id: team-plans
+  checkout: dedicated
+```
+
+照常让你的 Agent 执行 propose、apply 和 archive。当它在某个 worktree 或克隆中第一次使用 OpenSpec 时，你的 Agent 会建立一个 store 检出。OpenSpec 会为该项目目录记住这个检出，因此同一目录下的新会话会复用它。
+
+若建立失败，或此前绑定的检出不复存在，你的 Agent 会报告问题。OpenSpec 不会回退到共享检出。
+
+#### 使用独立检出
+
+你和你的 Agent 仍需在 store 仓库中 commit、pull、push 和 merge 变更。OpenSpec 不会同步仓库，也不会清理检出。
+
+**移除 worktree 之前**：让你的 Agent 检查其 store 检出中未提交或未推送的变更并妥善保留。如果 store 检出位于 worktree 内部，移除 worktree 时也会把它一并删除。
+
+如果想手动选择或更改检出，参见 [`openspec-cn store bind`](../reference/cli.md#openspec-store-bind) 和 [`openspec-cn store unbind`](../reference/cli.md#openspec-store-unbind)。
 
 ### 你机器上的 `defaultStore`
 
@@ -329,7 +393,7 @@ references:
   - team-plans
 ```
 
-References 是只读的。你的工作留在你的仓库里，reference 只改变你的 Agent 被告知的内容。
+References 是只读的。你的工作留在你的仓库里，reference 只改变你的 Agent 被告知的内容。即使项目使用独立检出，OpenSpec 也始终从被引用 store 已注册的检出读取内容。
 
 当工作流创建一个制品时，它的指令会获得被引用 store 的 specs 索引，每个 spec 带一行摘要和获取它的确切命令：
 
@@ -365,4 +429,4 @@ References
 
 - **形态可能改变**：命令名、标志和文件格式会在版本之间变化。升级后重新阅读本页。
 - **按设计不同步**：OpenSpec 从不克隆、拉取或推送。过期的 checkout 会显示过期的 specs，直到你拉取；references 从磁盘上现有的内容读取。
-- **每个 store 名字只有一个 checkout**：在已注册的名字下注册第二个文件夹会失败，并提示先运行 `openspec-cn store unregister`。
+- **每个 store 名字只有一个 checkout**：在已注册的名字下注册第二个文件夹会失败，并提示先运行 `openspec-cn store unregister`。独立检出无需注册。

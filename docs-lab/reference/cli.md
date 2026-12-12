@@ -32,10 +32,12 @@
 |---|---|
 | [`openspec-cn new`](#openspec-cn-new) | 创建新的变更目录。 |
 | [`openspec-cn status`](#openspec-cn-status) | 一个或每个活跃变更的制品完成状态。 |
-| [`openspec-cn instructions`](#openspec-cn-instructions) | 创建制品、apply 或 archive 的指令。 |
+| [`openspec-cn instructions`](#openspec-cn-instructions) | 创建制品或变更、apply 或 archive 的指令。 |
+| [`openspec-cn lifecycle`](#openspec-cn-lifecycle) | 列出每个 hook 配置的生命周期操作。 |
 | [`openspec-cn templates`](#openspec-cn-templates) | schema 制品的解析后模板路径。 |
 | [`openspec-cn schemas`](#openspec-cn-schemas) | 列出可用的工作流 schemas。 |
 | [`openspec-cn schema`](#openspec-cn-schema) | 检查、fork 或创建 schema（实验性）。 |
+| [`openspec-cn preset`](#openspec-cn-preset) | 把预设链接到项目。 |
 
 **多仓库（beta）**
 
@@ -204,7 +206,8 @@ openspec-cn update --dry-run
     { "path": "~/.config/openspec/config.json", "action": "add", "tool": "openspec" }
   ],
   "notes": [],
-  "failures": []
+  "failures": [],
+  "asks": false
 }
 ```
 
@@ -215,6 +218,9 @@ openspec-cn update --dry-run
 | `changes[].tool` | 文件所属的已配置工具，例如 `claude`。不属于任何单一工具的文件为 `openspec`：`.agents/skills/` 中的共享 skills、全局配置，以及旧版产物清理。 |
 | `notes[]` | `{ code, message }`，表示终端用户会被询问或提醒的某个步骤。`legacy-tool-directories`：交互式运行会先询问的移动；`changes` 将其列为已执行。`legacy-artifacts`：发现了 OpenSpec 旧布局的文件，例如 `openspec-proposal.md` 斜杠命令或 `AGENTS.md` 中的 OpenSpec 标记块。没有 `--force` 时，非交互式 update 不会改动它们，因此 `changes` 也不会；`--dry-run --force` 会列出它们的清理。`edited-skills`：update 将替换你在它安装的 skill 中所做的修改，消息中会点名相关文件。普通刷新时为空的。 |
 | `failures[]` | `{ tool, error }`，对应真实 update 会失败的每个工具，包括它无法完成的写入：本该是文件的位置却是目录、本该是目录的位置却是文件，或文件/文件夹没有写权限。对这些工具，`changes` 停在真实 update 停止的位置；其他工具仍会被规划。仅在写入时才会由磁盘报告的错误（例如磁盘空间不足）无法预知。 |
+| `asks` | 交互式 update 是否会向用户提问。使用 `--force` 时始终为 `false`。不含 CLI 升级提示。 |
+
+用 `asks` 决定如何运行 update。为 `true` 时在终端中运行 update；为 `false` 时非交互式 update 会执行计划中列出的改动。先检查退出码，因为失败的 dry run 也会报告 `asks: false`。
 
 规划开始前的失败（例如没有 OpenSpec 目录）仍然只打印一个 JSON 文档：空计划加上一个 `status` 数组，其中包含 `severity`、`code`（`update_error`）和 `message`。退出码为 1。
 
@@ -272,7 +278,7 @@ openspec-cn config profile               # 交互式工作流选择器
 | `unset <key>` | 移除某个键，让默认值生效。 |
 | `reset` | 将所有配置重置为默认值。 |
 | `edit` | 在 `$EDITOR` 中打开配置文件。 |
-| `profile [preset]` | 配置安装哪些工作流。 |
+| `profile [name]` | 配置安装哪些工作流。 |
 
 配置对你的机器是全局的，以 JSON 存储在 `config path` 指向的位置：设置 `$XDG_CONFIG_HOME` 时为 `$XDG_CONFIG_HOME/openspec/config.json`，否则为 `~/.config/openspec/config.json`（macOS、Linux）或 `%APPDATA%\openspec\config.json`（Windows）。每个子命令都接受 `--scope <scope>`，但目前只有 `global` 可用。任何其他 scope 都会以 `Error: Project-local config is not yet implemented` 退出 1。
 
@@ -389,7 +395,7 @@ Error: Invalid configuration - profile: Invalid option: expected one of "core"|"
 
 ```
 Error: /home/you/.config/openspec/config.json could not be parsed, so it was left unchanged.
-Fix it with "openspec config edit", or reset it with "openspec config reset --all".
+Fix it with "openspec-cn config edit", or reset it with "openspec-cn config reset --all".
 ```
 
 在修复之前，遥测和 `openspec-cn update` 中的后台更新检查保持关闭。显式的 `openspec-cn version --check` 仍会运行。
@@ -458,16 +464,16 @@ Example: export EDITOR=vim
 
 ```bash
 openspec-cn config profile        # 交互式选择器（需要终端）
-openspec-cn config profile core   # 直接应用 core 预设
+openspec-cn config profile core   # 直接应用 core 配置
 ```
 
 **参数**
 
 | 参数 | 说明 |
 |---|---|
-| `preset` | 可选的预设名称。目前只有 `core`。它选择 core 工作流。 |
+| `name` | 可选的名称。目前只有 `core`。它选择 core 工作流。 |
 
-没有预设时，交互式选择器会显示你当前的工作流，让你修改（复选框列表），打印差异，并在 OpenSpec 项目内提议为你运行 `openspec-cn update`。在非终端环境中它退出 1：
+没有名称时，交互式选择器会显示你当前的工作流，让你修改（复选框列表），打印差异，并在 OpenSpec 项目内提议为你运行 `openspec-cn update`。在非终端环境中它退出 1：
 
 ```
 Interactive mode required. Use `openspec-cn config profile core` or set config via environment/flags.
@@ -484,7 +490,7 @@ Config updated. Run `openspec-cn update` in your projects to apply.
 **退出码**
 
 - `0`：profile 已保存，或你保留了当前设置。
-- `1`：预设未知、没有终端，或提议的 `openspec-cn update` 失败。
+- `1`：名称未知、没有终端，或提议的 `openspec-cn update` 失败。
 - `130`：选择器被 Ctrl-C 取消。
 
 ## openspec-cn list
@@ -785,7 +791,7 @@ openspec-cn validate --all            # 每个变更和 spec
 
 | 标志 | 作用 |
 |---|---|
-| `--all` | 校验每个变更和 spec。 |
+| `--all` | 校验每个变更和 spec，以及在 `openspec/config.yaml` 存在 `lifecycle:` 块时校验该块。 |
 | `--changes` | 校验每个变更。 |
 | `--specs` | 校验每个 spec。 |
 | `--archived` | 检查已归档变更中的任务完成情况，不校验其已应用的 spec 增量。 |
@@ -807,12 +813,24 @@ openspec-cn validate --all            # 每个变更和 spec
 Totals: 2 passed, 0 failed (2 items)
 ```
 
+使用 `--all` 且 config.yaml 中存在 `lifecycle:` 块时，运行会添加一个 `config/lifecycle` 项。在 `--json` 中它带有 `"id": "lifecycle"` 和 `"type": "config"`，且 `summary.byType` 会多出一个 `config` 条目。失败的块会逐条列出问题并指向解释它的命令：
+
+```
+✓ change/add-rate-limit
+✗ config/lifecycle
+  ✗ [ERROR] lifecycle: lifecycle.triggers[1] 设置了尚不支持的 'policy'。请将其移除：triggers 仅支持 'mode'（suggest 或 auto）。
+汇总：通过 1 项，失败 1 项（共 2 项）
+详情：openspec-cn lifecycle actions
+```
+
+`--changes`、`--specs` 和单项运行从不检查 `lifecycle:`。
+
 **任务复选框发现**
 
-进度只统计复选框，不统计其他任何东西，因此写成普通项目符号的任务文件会被读作零任务：`openspec list` 和 `openspec status` 报告没有工作，`openspec archive` 也没有任何东西可标记为未完成。Validate 会在每个列出了工作但没有复选框的被跟踪任务文件上报告一条 `WARNING`：
+进度只统计复选框，不统计其他任何东西，因此写成普通项目符号的任务文件会被读作零任务：`openspec-cn list` 和 `openspec-cn status` 报告没有工作，`openspec-cn archive` 也没有任何东西可标记为未完成。Validate 会在每个列出了工作但没有复选框的被跟踪任务文件上报告一条 `WARNING`：
 
 ```text
-⚠ [WARNING] tasks.md: This change counts as 0 tasks: no line in its tracked task files is a checkbox, so "openspec list" and "openspec status" report no work and "openspec archive" has nothing to flag as incomplete. Write each task as "- [ ] 1.1 Description".
+⚠ [WARNING] tasks.md: This change counts as 0 tasks: no line in its tracked task files is a checkbox, so "openspec-cn list" and "openspec-cn status" report no work and "openspec-cn archive" has nothing to flag as incomplete. Write each task as "- [ ] 1.1 Description".
 ```
 
 该警告只在该变更的整个被跟踪集合中一个复选框都没有时才触发。真实清单旁边有一个纯文字文件不会被报告；一旦存在单个复选框，写作中的变更就会保留其进度。`--strict` 会把该警告变为失败。行号在 `--json` 报告中。
@@ -1129,6 +1147,8 @@ schema: spec-driven
 created: 2026-08-11
 ```
 
+在链接了[预设](../customize/presets.md)的项目中，该文件用 `preset` 代替 `schema`。
+
 制品（proposal、specs、design、tasks）不会在此搭脚手架。你稍后编写它们，`openspec-cn status` 会告诉你下一个是哪个。
 
 **参数**
@@ -1143,7 +1163,8 @@ created: 2026-08-11
 |---|---|
 | `--description <text>` | 同时在变更目录中创建带此文本的 `README.md`。 |
 | `--goal <text>` | 在 `.openspec.yaml` 中存储一行 `goal:`。 |
-| `--schema <name>` | 变更的工作流 schema。默认：`spec-driven`，唯一随附的 schema。 |
+| `--preset <name>` | 该变更使用的[预设](../customize/presets.md)。默认：`openspec/config.yaml` 中链接的第一个。 |
+| `--schema <name>` | 不使用预设时该变更的工作流 schema。默认：`spec-driven`，唯一随附的 schema。不能与 `--preset` 组合。 |
 | `--json` | 以 JSON 打印已创建的变更而不是文本。 |
 | `--store <id>` | 使用已注册的 store 作为 OpenSpec 根目录，而不是当前项目。 |
 
@@ -1155,15 +1176,17 @@ Schema: spec-driven
 Next: openspec-cn status --change add-caching
 ```
 
+若变更使用预设，`Schema:` 之后会有一行 `Preset:`，且下面的 JSON 在 `change` 中带有 `preset` 字段。
+
 当没有找到 `openspec/` 目录时，`new change` 会在你当前所在的位置创建一个，并说明这一点：
 
 ```
 Created change 'add-caching' at openspec/changes/add-caching/
 Schema: spec-driven
-Next: openspec status --change add-caching
+Next: openspec-cn status --change add-caching
 
 Note: no OpenSpec root was found here, so one was created at openspec/.
-Run `openspec init` to finish setting this project up, or delete that directory if you meant a different project.
+Run `openspec-cn init` to finish setting this project up, or delete that directory if you meant a different project.
 ```
 
 该提示会与其他人类可读输出一起写入 stdout，且绝不会在 `--json` 时出现。
@@ -1197,7 +1220,7 @@ Run `openspec init` to finish setting this project up, or delete that directory 
 **退出码**
 
 - `0`：变更已创建。
-- `1`：变更已存在，或 schema 未知。
+- `1`：变更已存在、schema 未知、预设未链接，或同时使用了 `--preset` 和 `--schema`。
 
 ## openspec-cn status
 
@@ -1225,7 +1248,7 @@ openspec-cn status --all --json                     # 一份批量报告
 |---|---|
 | `--change <id>` | 要报告的变更，按目录名。 |
 | `--all` | 报告每个活跃变更，按名称排序。不能与 `--change` 组合。 |
-| `--schema <name>` | 覆盖从 `openspec/config.yaml` 自动检测的 schema。未知名称是错误。 |
+| `--schema <name>` | 覆盖该变更的 schema。未知名称是错误。 |
 | `--json` | 打印结构化报告而不是文本。 |
 | `--store <id>` | 使用已注册的 store 作为 OpenSpec 根目录，而不是当前项目。 |
 
@@ -1244,10 +1267,12 @@ Progress: 2/4 artifacts complete
 [ ] design
 [-] tasks (blocked by: design)
 
-Next: openspec instructions design --change "add-rate-limit" --json
+Next: openspec-cn instructions design --change "add-rate-limit" --json
 ```
 
-`Next:` 行会点出唯一一个能推进该变更的命令，因此 `openspec status` 足以在新会话中把某个变更重新拾起。规划尚未完成时，它点出下一个就绪的制品；当所有规划制品都存在后，则点出 `openspec instructions apply`：
+若变更使用[预设](../customize/presets.md)，`Schema:` 之后会有一行 `Preset:`，且 JSON 带有 `preset` 字段。
+
+`Next:` 行会点出唯一一个能推进该变更的命令，因此 `openspec-cn status` 足以在新会话中把某个变更重新拾起。规划尚未完成时，它点出下一个就绪的制品；当所有规划制品都存在后，则点出 `openspec-cn instructions apply`：
 
 ```
 [x] proposal
@@ -1256,7 +1281,7 @@ Next: openspec instructions design --change "add-rate-limit" --json
 [x] tasks
 
 All planning artifacts complete!
-Next: openspec instructions apply --change "add-rate-limit" --json
+Next: openspec-cn instructions apply --change "add-rate-limit" --json
 ```
 
 只要解析出的根是 store，它就会带上 `--store <id>`，并点出与 JSON `nextSteps` 句子相同的命令。
@@ -1327,11 +1352,14 @@ Next: openspec instructions apply --change "add-rate-limit" --json
 - `0`：每个请求的状态都已打印；空的 `--all` 报告也以 0 退出。
 - `1`：请求的变更加载失败、缺少 `--change` 或 `--all`、两个标志被组合、变更不存在，或 schema 覆盖未知。
 
+<a id="openspec-instructions"></a>
+
 ## openspec-cn instructions
 
-打印创建制品、apply 或 archive 的指令。你的 Agent 会在工作流期间运行此命令，为下一步获取指令文本。
+打印创建制品或变更、apply 或 archive 的指令。你的 Agent 会在工作流期间运行此命令，为下一步获取指令文本。
 
 ```bash
+openspec-cn instructions create                             # 创建新变更的输入
 openspec-cn instructions proposal --change add-rate-limit   # 如何编写一个制品
 openspec-cn instructions apply --change add-rate-limit      # 如何实现该变更
 openspec-cn instructions archive --change add-rate-limit    # 归档的输入
@@ -1341,14 +1369,15 @@ openspec-cn instructions archive --change add-rate-limit    # 归档的输入
 
 | 参数 | 说明 |
 |---|---|
-| `artifact` | schema 中的制品 id（`spec-driven` 中为 `proposal`、`specs`、`design`、`tasks`），或保留字 `apply` 和 `archive`。 |
+| `artifact` | schema 中的制品 id（`spec-driven` 中为 `proposal`、`specs`、`design`、`tasks`），或保留字 `create`、`apply` 和 `archive`。带 `--change` 时，`create` 会改为读取 schema 中名为 `create` 的制品。 |
 
 **选项**
 
 | 标志 | 作用 |
 |---|---|
-| `--change <id>` | 为其生成指令的变更。必需。 |
-| `--schema <name>` | 覆盖 schema。否则从 `config.yaml` 自动检测。 |
+| `--change <id>` | 为其生成指令的变更。必需，`create` 除外。 |
+| `--schema <name>` | 覆盖该变更的 schema。使用 `create` 时不带预设。 |
+| `--preset <name>` | 仅用于 `create`：该变更将使用的[预设](../customize/presets.md)。默认：`openspec/config.yaml` 中链接的第一个。不能与 `--schema` 组合。 |
 | `--json` | 打印结构化对象而不是文本。 |
 | `--store <id>` | 使用已注册的 store 作为 OpenSpec 根目录，而不是当前项目。 |
 
@@ -1399,7 +1428,9 @@ Pause if you hit blockers or need clarification.
 No project context or operation guidance configured.
 ```
 
-当必需制品缺失时，`apply` 会报告 `### ⚠️ Blocked` 并列出它们。`archive` 打印变更名称，外加来自配置的任何项目上下文和操作指引。未配置时它会说明，仅此而已。
+若变更使用[预设](../customize/presets.md)，每种形式都会包含预设的设置。它还会打印一行 `Preset:`，其 JSON 带有 `preset` 字段。
+
+当必需制品缺失时，`apply` 会报告 `### ⚠️ 已阻塞` 并列出它们。`archive` 打印变更名称，外加来自配置的任何项目上下文和操作指引。未配置时它会说明，仅此而已。
 
 带 `--json` 时，每种形式返回一个对象。制品形式以：
 
@@ -1414,6 +1445,8 @@ No project context or operation guidance configured.
 
 开头，并继续包含 `outputPath`、`existingOutputPaths`、完整的 `instruction` 和 `template` 字符串、`dependencies`、`unlocks` 和 `root`。`apply` 形式携带 `contextFiles`、`progress`、`tasks`、`taskTrackingConfigured`、`state`（`blocked`、`ready`、`all_done`）和 `instruction`。
 
+`create` 不需要变更。它打印项目上下文，带 `--json` 时返回 `context`（若有）、`root` 和下面的 lifecycle 字段。没有 OpenSpec 根目录时它以 1 退出，JSON 带有 `"root": null` 和一条 `status` 诊断。
+
 每条 `tasks` 条目带有 `id`、`description`、`done`、`sourcePath` 和 `line`。`sourcePath` 是提供该任务的被追踪文件的绝对路径。`line` 是该任务复选框在文件中从 1 开始的行号。`description` 是任务的完整文本：换行到多行的任务会返回为一行，末尾的 `\` 换行符会被移除。
 
 `taskTrackingConfigured` 始终是布尔值：当 schema 设置了非空的 [`apply.tracks`](schemas/schema-yaml.md#tracks) 时为 `true`（即使没有文件匹配），否则为 `false`。若某个匹配的追踪文件无法读取，`unavailableTrackingFiles` 会包含其绝对 `path` 和错误 `reason`。当所有匹配的文件都可读取时，省略该字段。可读取的文件仍会贡献到 `tasks` 和 `progress`，但在每个匹配的文件都被读取之前，`state` 不能为 `all_done`。
@@ -1421,7 +1454,134 @@ No project context or operation guidance configured.
 **退出码**
 
 - `0`：指令已打印。
-- `1`：制品未知、变更未知、schema 未知，或缺少 `--change`。每个错误都会列出有效值。
+- `1`：制品未知、变更未知、schema 未知、预设未链接，或缺少 `--change`。每个错误都会列出有效值。没有 OpenSpec 根目录时 `create` 以 1 退出。
+
+**生命周期字段**
+
+当该步骤的 hooks 配置了[生命周期操作](../customize/lifecycle-actions.md)时，`create`、`apply` 和 `archive` 会带上一个可选的 `lifecycle` 字段：
+
+| 字段 | 内容 |
+|---|---|
+| `before` | `change.<step>.before` 的操作，按 trigger 顺序。 |
+| `completed` | `change.<step>.completed` 的操作，按 trigger 顺序。 |
+| `handling` | 给 Agent 的指令：何时运行每个操作，以及如何遵守其 mode。措辞可能随版本变化。 |
+
+每个操作带有 `id`、`mode`、`title`、`instructions`，以及设置过时的 `description`。没有操作的检查点会被省略；没有 trigger 匹配时整个 `lifecycle` 会被省略。
+
+```json
+"lifecycle": {
+  "before": [
+    {
+      "id": "check-requirements",
+      "mode": "suggest",
+      "title": "Check linked requirements before implementation",
+      "description": "Flag missing or conflicting requirements from the linked issue.",
+      "instructions": "Read the change's planning artifacts and its linked issue.\n..."
+    }
+  ],
+  "handling": "..."
+}
+```
+
+当 `lifecycle:` 块无效时，输出改为携带 `lifecycleError`，含 `message`、`issues`（每个问题一个字符串）和 `fix`。其余输出不变，命令仍以 0 退出。文本输出把同样的信息打印在 `### 生命周期动作` 或 `### 生命周期配置错误` 下。
+
+**内置工作流如何使用这些字段**
+
+- Create hooks 作用于全部五个创建类工作流：New、Propose、Fast-forward、确认后的 Explore 捕获和 Onboard。创建失败会跳过 completed，恢复已有变更不会重放 Create 操作。
+- 被阻塞的 Apply 跳过两个检查点。暂停的 Apply 跳过 completed。已完成的 Apply 只再运行 completed 一次。
+- Archive 取消或 preflight 冲突会跳过两个检查点。Bulk Archive 逐个变更处理。即使没有 spec 同步，移动成功后仍会执行 completed。
+- 初次 Archive 或 Bulk Archive 的 instructions 读取失败时，可以没有操作继续，但返回 `lifecycleError` 会停止相关写入。
+- 内置工作流使用初始操作的操作列表。
+
+<a id="openspec-lifecycle"></a>
+
+## openspec-cn lifecycle
+
+检查 `openspec/config.yaml` 中 `lifecycle:` 下配置的[生命周期操作](../customize/lifecycle-actions.md)。它有一个子命令。
+
+<a id="openspec-lifecycle-actions"></a>
+
+### openspec-cn lifecycle actions
+
+按 hook 列出已配置的操作。它不执行任何操作，也不启动 Agent。
+
+```bash
+openspec-cn lifecycle actions                                    # 每个有 trigger 的 hook
+openspec-cn lifecycle actions --at change.apply.before           # 一个 hook，带指令
+openspec-cn lifecycle actions --at change.apply.before --json    # 一个 hook，供 skills 和脚本使用
+```
+
+**选项**
+
+| 标志 | 作用 |
+|---|---|
+| `--at <hook>` | 显示一个 hook 的操作，按 trigger 顺序，并带其指令。接受内置 hook 或 `custom.` hook。 |
+| `--json` | 打印结构化对象而不是文本。 |
+| `--store <id>` | 使用已注册的 store 作为 OpenSpec 根目录，而不是当前项目。 |
+
+**输出**
+
+不带 `--at` 时，按其首个 trigger 出现的顺序打印每个有 trigger 的 hook，操作按 trigger 顺序编号：
+
+```text
+生命周期动作（/Users/you/projects/my-app）
+
+change.apply.before
+  1. check-requirements (suggest): Check linked requirements before implementation
+     Flag missing or conflicting requirements from the linked issue.
+
+查看单个钩子及其指令：openspec-cn lifecycle actions --at <hook>
+```
+
+没有配置时它打印 `未配置生命周期动作。` 并以 0 退出。带 `--json` 时返回 `root` 和 `hooks`，后者是 `{ hook, actions }` 的列表。
+
+带 `--at` 时，文本形式把每个操作的指令加为 `|` 行。有效但没有 trigger 的 hook 会打印 `未为 <hook> 配置生命周期动作。`。JSON 形式返回 `hook`、`root` 和 `actions`：
+
+```json
+{
+  "hook": "change.apply.before",
+  "root": {
+    "path": "/Users/you/projects/my-app",
+    "source": "nearest"
+  },
+  "actions": [
+    {
+      "id": "check-requirements",
+      "mode": "suggest",
+      "title": "Check linked requirements before implementation",
+      "description": "Flag missing or conflicting requirements from the linked issue.",
+      "instructions": "Read the change's planning artifacts and its linked issue.\n..."
+    }
+  ]
+}
+```
+
+在链接了[预设](../customize/presets.md)的项目中，每个预设的操作跟在项目自己的之后，位于一行 `Preset:` 下：
+
+```text
+Preset: strict-tdd
+
+change.apply.completed
+  1. verify-tests (auto): Run the whole test suite
+```
+
+带 `--json` 时，`presets` 列表保存每个预设的 `name` 及其 `hooks`，或带 `--at` 时的 `actions`。操作不可用的预设改为带上 `error`，命令仍以 0 退出。
+
+有效但没有 trigger 的 hook，其 `actions` 为 `[]`。没有 `title` 的操作以其 id 作为标题。
+
+无效的 hook 名称或无效的 `lifecycle:` 块会打印每个问题和修复方法：
+
+```text
+错误：lifecycle.triggers[1] 设置了尚不支持的 'policy'。请将其移除：triggers 仅支持 'mode'（suggest 或 auto）。
+修复：修复 /Users/you/projects/my-app/openspec/config.yaml 中的 lifecycle:，然后用 openspec-cn lifecycle actions 检查。
+```
+
+带 `--json` 时，失败返回 `status` 列表代替 `actions`。每项带一个 `code`。hook 错误用 `invalid_lifecycle_hook`，配置错误用 `invalid_lifecycle_config`。根目录选择错误使用自己的代码，例如没有本地根目录但存在已注册 stores 时的 `no_root_with_registered_stores`。
+
+**退出码**
+
+- `0`：操作已列出，包括空列表。
+- `1`：无效的 hook 名称、无效的 `lifecycle:` 块，或根目录选择错误。
 
 ## openspec-cn templates
 
@@ -1732,6 +1892,143 @@ openspec/schemas/my-schema/
 
 `schema.yaml` 把选中的制品及其依赖连接起来。包含 `tasks` 时，它还会获得跟踪 `tasks.md` 的 `apply` 阶段。用 `openspec-cn new --schema my-schema` 使用该 schema。
 
+<a id="openspec-preset"></a>
+
+## openspec-cn preset
+
+把[预设](../customize/presets.md)链接到项目。
+
+```bash
+openspec-cn preset add strict-tdd https://github.com/acme/openspec-presets   # 链接一个预设
+openspec-cn preset update                                                    # 更新到最新版本
+openspec-cn preset extract strict-tdd ../openspec-presets                    # 从项目生成预设
+```
+
+| 子命令 | 作用 |
+|---|---|
+| `add <preset...> <repo-or-path>` | 链接来自仓库或本地文件夹的预设。 |
+| `update [repo]` | 把已链接预设更新到其仓库的最新提交。 |
+| `extract <preset> <path>` | 把项目的配置移入一个新预设。 |
+
+在用 `store:` 选中 store 的仓库中，这些命令修改的是 store 的配置。
+
+### openspec-cn preset add
+
+在 `openspec/config.yaml` 中链接预设。
+
+```bash
+openspec-cn preset add strict-tdd lightweight-tdd https://github.com/acme/openspec-presets
+```
+
+**参数**
+
+| 参数 | 说明 |
+|---|---|
+| `preset` | 预设的名称。可以给出一个或多个。 |
+| `repo-or-path` | 预设集合：git 仓库的 URL，或本机上文件夹的路径。 |
+
+仓库链接到其默认分支上的最新提交。若项目已链接该仓库，其提交保持不变。要链接比该提交更新的预设，先运行 [`openspec-cn preset update`](#openspec-preset-update)。
+
+文件夹按你给出的路径类型链接。相对路径保存为该文件夹相对存放 `config.yaml` 的文件夹的路径，绝对路径原样保存。
+
+若某个预设已从本地文件夹链接，从仓库添加它会替换该链接。除此之外，链接第二个同名预设会报错。
+
+**输出**
+
+```
+Linked strict-tdd, lightweight-tdd from https://github.com/acme/openspec-presets at 3f9c2e1a7b5d4c0e9f8a1b2c3d4e5f6a7b8c9d0e.
+New changes now use the preset strict-tdd instead of the schema spec-driven.
+```
+
+**退出码**
+
+- `0`：预设已链接。
+- `1`：预设无法下载或使用，或其名称已被占用。`config.yaml` 不变。
+
+<a id="openspec-preset-update"></a>
+
+### openspec-cn preset update
+
+把已链接预设更新到其仓库默认分支上的最新提交。
+
+```bash
+openspec-cn preset update                                          # 每个已链接的仓库
+openspec-cn preset update https://github.com/acme/openspec-presets # 一个仓库
+```
+
+从本地文件夹链接的预设保持原样。[`openspec-cn update`](#openspec-update) 不会更新预设。
+
+**输出**
+
+以 Markdown 展示已链接预设及其 schema 的变化。标题只列出发生变化的预设：
+
+````
+Updated https://github.com/acme/openspec-presets
+from 3f9c2e1a7b5d4c0e9f8a1b2c3d4e5f6a7b8c9d0e
+to b7d1f0c25e8a4936d0c1b2a3f4e5d6c7b8a90123
+
+Changes to strict-tdd:
+
+```diff
+diff --git old/presets/strict-tdd.yaml new/presets/strict-tdd.yaml
+index 0b9d9f4..0f1c7aa 100644
+--- old/presets/strict-tdd.yaml
++++ new/presets/strict-tdd.yaml
+@@ -2,4 +2,4 @@ schema: spec-driven
+ 
+ rules:
+   tasks:
+-    - Write a failing test first
++    - Write a failing test before each implementation task
+```
+````
+
+**退出码**
+
+- `0`：预设已是最新。
+- `1`：仓库无法访问，或其最新版本的预设无法使用。`config.yaml` 不变。
+
+### openspec-cn preset extract
+
+把项目的配置移入一个新预设，并链接该预设。
+
+```bash
+openspec-cn preset extract strict-tdd ../openspec-presets
+```
+
+**参数**
+
+| 参数 | 说明 |
+|---|---|
+| `preset` | 预设名称，采用 kebab-case。 |
+| `path` | 预设集合的文件夹。不存在时 OpenSpec 会创建它。 |
+
+| 配置的一部分 | 会怎样 |
+|---|---|
+| `rules`、`operations`、`lifecycle` | 移入预设。 |
+| 默认 schema | 位于 `openspec/schemas/` 时移入预设集合，位于机器级文件夹时复制。 |
+| `context`、其他 schemas | 留在项目中。 |
+| 进行中的变更 | 使用默认 schema 的那些切换到该预设。 |
+
+**输出**
+
+```
+Created the preset strict-tdd: /Users/you/openspec-presets/presets/strict-tdd.yaml
+Changes that now use it: add-login
+
+The preset is linked by its path, which works only on this machine. Once you push /Users/you/openspec-presets to a git repo, link it from there:
+  openspec-cn preset add strict-tdd <repo>
+```
+
+未切换的变更会失去被移走的设置。OpenSpec 会在一条警告中列出它们。
+
+**退出码**
+
+- `0`：预设已创建并链接。
+- `1`：预设名称或 schema 已被占用，或项目配置无效。不改动任何内容。
+
+<a id="openspec-store"></a>
+
 ## openspec-cn store
 
 创建和管理 store：注册在你机器上的独立 OpenSpec 仓库。
@@ -1749,6 +2046,8 @@ openspec-cn store list                                                # 查看�
 | `setup [id]` | 创建 store 目录并注册它。 |
 | `register [path]` | 注册现有的 store 目录。 |
 | `unregister <id>` | 遗忘注册。目录保留在磁盘上。 |
+| `bind <path>` | 把 store 检出绑定到该项目。 |
+| `unbind` | 解除 store 检出的绑定，不删除文件。 |
 | `remove <id>` | 遗忘注册并删除目录。 |
 | `list`（别名 `ls`） | 列出已注册的 stores。 |
 | `doctor [id]` | 检查已注册 store 的注册、元数据和 Git 状态。 |
@@ -1873,6 +2172,101 @@ Unregistered store: design-system
 Files kept at: /Users/you/stores/design-system
 ```
 
+<a id="openspec-store-bind"></a>
+
+### openspec-cn store bind
+
+记录该项目目录使用的 store 检出。
+
+```bash
+openspec-cn store bind openspec/.local/team-plans
+```
+
+项目的 `openspec/config.yaml` 必须用 [`checkout: dedicated`](configuration/config-yaml.md#store) 声明该 store。可在项目根目录或任意子目录中运行。
+
+**参数**
+
+| 参数 | 说明 |
+|---|---|
+| `path` | 所声明 store 的一个检出。相对路径从当前目录解析。 |
+
+**选项**
+
+| 标志 | 作用 |
+|---|---|
+| `--json` | 以 JSON 打印结果。 |
+
+绑定保存在本地的 `openspec/.local/store-checkout.yaml` 中。
+
+**输出**
+
+```
+Bound store 'team-plans' for /Users/you/work/web-app to /Users/you/work/web-app/openspec/.local/team-plans
+Binding file: /Users/you/work/web-app/openspec/.local/store-checkout.yaml
+```
+
+```json
+{
+  "store": "team-plans",
+  "project": "/Users/you/work/web-app",
+  "path": "/Users/you/work/web-app/openspec/.local/team-plans",
+  "binding": "/Users/you/work/web-app/openspec/.local/store-checkout.yaml",
+  "changed": true,
+  "status": []
+}
+```
+
+再次绑定同一路径会以 0 退出，并返回 `"changed": false`。
+
+**失败**
+
+每种失败都以 1 退出，且不写入绑定。
+
+| 代码 | 原因 |
+|---|---|
+| `store_bind_no_project` | 当前目录上方没有 `openspec/` 项目。 |
+| `store_bind_not_dedicated` | 项目没有用 `checkout: dedicated` 声明 store。 |
+| `store_bind_not_a_pointer_project` | 项目有自己的 `specs/` 或 `changes/` 文件夹。 |
+| `store_bind_not_a_checkout` | `path` 不存在，或不是 `.openspec-store/store.yaml` 指名所声明 store 的健康 OpenSpec 根目录。 |
+| `store_bind_registered_checkout` | `path` 是该 store 已注册的检出。 |
+| `store_bind_already_bound` | 项目已绑定到另一个路径，或绑定无法读取。先运行 `openspec-cn store unbind`。 |
+| `store_checkout_project_mismatch` | 命令在项目内嵌套的 Git 检出中运行。 |
+
+<a id="openspec-store-unbind"></a>
+
+### openspec-cn store unbind
+
+解除该项目 store 检出的绑定，不删除任何文件。
+
+```bash
+openspec-cn store unbind
+```
+
+**选项**
+
+| 标志 | 作用 |
+|---|---|
+| `--json` | 以 JSON 打印结果。 |
+
+**输出**
+
+```
+Removed the store checkout binding for /Users/you/work/web-app. The checkout at /Users/you/work/web-app/openspec/.local/team-plans was not deleted.
+```
+
+```json
+{
+  "project": "/Users/you/work/web-app",
+  "path": "/Users/you/work/web-app/openspec/.local/team-plans",
+  "removed": true,
+  "status": []
+}
+```
+
+没有绑定时，它以 0 退出并打印 `No store checkout binding for <project>.`
+
+<a id="openspec-store-remove"></a>
+
 ### openspec-cn store remove
 
 遗忘注册并删除目录。
@@ -1888,7 +2282,7 @@ Error: Pass --yes to delete store files non-interactively.
 Fix: openspec-cn store remove design-system --yes
 ```
 
-当文件夹缺少匹配的 store 元数据，或它包含另一个已注册的 store（例如作为 Git submodule vendor 进来的 store）时，remove 会退出 1 且不删除任何东西。此时错误是 `store_remove_contains_registered_store`：先运行 `openspec store unregister <nested-id>`，或运行 `openspec store unregister <id>` 来记住该 store 但不删除文件。
+当文件夹缺少匹配的 store 元数据，或它包含另一个已注册的 store（例如作为 Git submodule vendor 进来的 store）时，remove 会退出 1 且不删除任何东西。此时错误是 `store_remove_contains_registered_store`：先运行 `openspec-cn store unregister <nested-id>`，或运行 `openspec-cn store unregister <id>` 来记住该 store 但不删除文件。
 
 **选项**
 
@@ -2014,10 +2408,21 @@ References
 }
 ```
 
+在使用[独立 store 检出](../multi-repo/stores.md#using-stores-with-git-worktrees)的项目中，`doctor` 会显示该检出和绑定文件。JSON 的 `root` 带有 `binding`：
+
+```
+Root
+  Location: /Users/you/work/web-app/openspec/.local/team-plans
+  OpenSpec root: ok
+  Store: team-plans (metadata ok)
+  Bound checkout: /Users/you/work/web-app/openspec/.local/team-plans
+  Binding file: /Users/you/work/web-app/openspec/.local/store-checkout.yaml
+```
+
 **退出码**
 
 - `0`：报告已打印，包括列出问题的情况。
-- `1`：没有解析到根目录（你的 cwd 上方没有 `openspec/` 且没有 `--store`），或 `--store` id 未知。
+- `1`：没有解析到根目录（你的 cwd 上方没有 `openspec/` 且没有 `--store`）、`--store` id 未知，或使用独立检出但没有可用绑定的项目。
 
 ## openspec-cn context
 

@@ -4,13 +4,14 @@
 
 ## 位置
 
-每个变更将其元数据存放在 `openspec/changes/<change-name>/.openspec.yaml`，与其制品放在一起。创建变更时会写入该文件，并自动填入 `schema` 和 `created`。
+每个变更将其元数据存放在 `openspec/changes/<change-name>/.openspec.yaml`，与其制品放在一起。创建变更时会写入该文件，并自动填入 `created` 以及 `schema` 或 `preset`。
 
 ## 字段
 
 | 键 | 类型 | 必填 | 作用 |
 | --- | --- | --- | --- |
-| `schema` | string | Yes | 该变更遵循的工作流 schema |
+| `schema` | string | 除非设置了 `preset` | 该变更遵循的工作流 schema |
+| `preset` | string | No | 该变更使用的预设，代替 schema |
 | `created` | string, YYYY-MM-DD | No | 记录变更创建的日期 |
 | `goal` | string | No | 记录变更打算达成的目标 |
 | `affected_areas` | list of strings | No | 记录变更预期触及的领域 |
@@ -21,6 +22,12 @@
 ### schema
 
 该变更遵循的工作流 schema。它在变更创建时被设置，并且优先于项目配置，因此即使之后 `openspec/config.yaml` 发生变化，变更也会保留自己的 schema。运行 [`openspec schemas`](../cli.md#openspec-schemas) 可列出可用的 schema 名称。
+
+### preset
+
+该变更使用的[预设](../../customize/presets.md)名称。变更的 schema 来自预设，因此不需要 `schema`。若两者都设置，`schema` 会被忽略。
+
+预设必须在 `openspec/config.yaml` 中链接。若未链接，作用于该变更的命令会报错停止。
 
 ### initiative
 

@@ -389,7 +389,7 @@ describe('resolveOpenSpecRoot', () => {
         'invalid_store_pointer'
       );
       expect(error.message).toContain(path.join(nonString, 'openspec', 'config.yaml'));
-      expect(error.message).toContain('store 键必须是单个 store id 字符串');
+      expect(error.message).toContain('store 键必须是 store id，或含 id 与 checkout 的映射');
       expect(fs.existsSync(path.join(nonString, 'openspec', 'changes'))).toBe(false);
 
       const unparseable = createPointerDir('bad-yaml', 'store: [unclosed');
@@ -512,7 +512,7 @@ describe('resolveOpenSpecRoot', () => {
     // init`) in a project that already uses it. A stale global defaultStore in
     // an unrelated repository must carry neither.
     it('starts every declaration failure with a prefix the project check names', async () => {
-      const { PROJECT_ROOT_GUARD } = await import(
+      const { PROJECT_ROOT_GUARD, ROUTER_PROJECT_ROOT_GUARD } = await import(
         '../../src/core/templates/workflows/project-root.js'
       );
       // Every declaration failure ends with one of these two phrasings, and
@@ -521,6 +521,7 @@ describe('resolveOpenSpecRoot', () => {
       const prefixes = ['中声明', '中的 store 声明无效'];
       for (const prefix of prefixes) {
         expect(PROJECT_ROOT_GUARD).toContain(`\`${prefix}\``);
+        expect(ROUTER_PROJECT_ROOT_GUARD).toContain(`\`${prefix}\``);
       }
       const namedByGuard = (message: string) => prefixes.some((prefix) => message.includes(prefix));
 
@@ -544,7 +545,28 @@ describe('resolveOpenSpecRoot', () => {
         globalDataDir,
       }).catch((caught: unknown) => caught);
       expect(stale).toBeInstanceOf(RootSelectionError);
+      expect((stale as RootSelectionError).diagnostic.code).toBe('no_registered_stores');
       expect(namedByGuard((stale as RootSelectionError).message)).toBe(false);
+
+      // Same edge case with other stores registered: both a project's missing
+      // declared store and a stale global defaultStore in an unrelated repo
+      // report `unknown_store`, and only the declared store matches the guard.
+      await registerStore('other-store');
+      const declaredUnknown = await resolveOpenSpecRoot({
+        startPath: failures[0],
+        globalDataDir,
+      }).catch((caught: unknown) => caught);
+      expect(declaredUnknown).toBeInstanceOf(RootSelectionError);
+      expect((declaredUnknown as RootSelectionError).diagnostic.code).toBe('unknown_store');
+      expect(namedByGuard((declaredUnknown as RootSelectionError).message)).toBe(true);
+
+      const staleUnknown = await resolveOpenSpecRoot({
+        startPath: mkdir('guard-unrelated-repo-with-stores'),
+        globalDataDir,
+      }).catch((caught: unknown) => caught);
+      expect(staleUnknown).toBeInstanceOf(RootSelectionError);
+      expect((staleUnknown as RootSelectionError).diagnostic.code).toBe('unknown_store');
+      expect(namedByGuard((staleUnknown as RootSelectionError).message)).toBe(false);
     });
   });
 

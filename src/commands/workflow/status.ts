@@ -255,6 +255,9 @@ export function printStatusText(status: ChangeStatus, options: PrintStatusTextOp
 
   console.log(`变更：${status.changeName}`);
   console.log(`Schema：${status.schemaName}`);
+  if (status.preset) {
+    console.log(`Preset: ${status.preset}`);
+  }
   if (status.warnings) {
     for (const warning of status.warnings) {
       console.log(chalk.yellow(`警告：${warning}`));

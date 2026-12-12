@@ -261,4 +261,4 @@ npm uninstall -g @studyzy/openspec-cn
 - 生成的项目内 Agent 文件：`.agents/skills/` 中的 `openspec-*` skills 和 `.openspec-target`，以及 `.claude/skills/` 之类的工具文件夹中的 `openspec-*` 链接。[支持的工具](../reference/supported-tools.md) 列出了哪些工具会获得链接；MiniMax Code 把 skills 放在 `~/.minimax/skills`。
 - 旧版本的遗留物：`CLAUDE.md` 或 `AGENTS.md` 中的标记块（删除该块，保留文件）以及 `~/.codex/prompts` 下的 `opsx-*.md` 提示词。
 - `openspec/` 文件夹：先停一下。`specs/` 和 `changes/archive/` 是系统的记录，是即使没有 OpenSpec 也能正常阅读的纯 Markdown。
-- 每台机器的状态：`~/.config/openspec/` 下的设置和遥测 id；`~/.local/share/openspec/` 下的 schema 覆盖、store 注册，以及独立安装的内置 schema（`binary-schemas/`）（Windows 下为 `%APPDATA%\openspec`、`%LOCALAPPDATA%\openspec`）。注册项只是指针，它们指向的 store 仓库不会被改动。
+- 每台机器的状态：`~/.config/openspec/` 下的设置和遥测 id；`~/.local/share/openspec/` 下的 schema 覆盖、store 注册、已下载的预设集合，以及独立安装的内置 schema（`binary-schemas/`）（Windows 下为 `%APPDATA%\openspec`、`%LOCALAPPDATA%\openspec`）。注册项只是指针，它们指向的 store 仓库不会被改动。

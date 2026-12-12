@@ -156,6 +156,13 @@
 | home skills folder | 主目录 skills 文件夹 | 各工具在用户主目录下读取 skills 的目录 |
 | skills 安装器（`skills` 包） | skills 安装器 | 2.1 起依赖的 Vercel skills CLI，负责安装与链接 |
 | release tag | release 标签 | 发布版本对应的 Git tag |
+| preset / presets | 预设 | 2.4 起可跨项目复用的一套配置；`presets:`、`preset` 字段与 `openspec-cn preset` 命令名保持英文 |
+| preset collection | 预设集合 | 存放多个预设的 git 仓库或本地文件夹 |
+| checkout | 检出 | store 的某份 Git 工作副本；`store bind` / `unbind` 管理的是绑定 |
+| dedicated checkout | 独立检出 | `checkout: dedicated`，worktree 与克隆各用一份；`shared` 为默认值 |
+| binding | 绑定 | 项目与其 store 检出之间的记录，存放在 `openspec/.local/store-checkout.yaml` |
+| recovery | recovery | 保持（诊断字段 `recovery: agent` / `recovery: user`，决定由 Agent 执行 `fix` 还是停下） |
+| asks | asks | 保持（`update --dry-run --json` 的字段，报告是否会有交互式提问） |
 
 ## 锚点链接处理约定
 

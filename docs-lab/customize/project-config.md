@@ -60,13 +60,14 @@ config.yaml 保存的是 Agent 在创建制品或推进工作流时收到的指�
 
 ## 字段
 
-三个字段决定 Agent 收到什么。每个字段的精确契约（类型、限制、校验）在 [项目配置 (config.yaml)](../reference/configuration/config-yaml.md) 中。
+四个字段决定 Agent 收到什么。每个字段的精确契约（类型、限制、校验）在 [项目配置 (config.yaml)](../reference/configuration/config-yaml.md) 中。
 
 | 字段 | 作用 | 注入到 |
 |---|---|---|
 | `context` | Agent 始终收到的指令 | 一切：每个制品、`apply`、`archive` |
 | `rules` | 针对某个制品的额外指令 | 仅该制品的创建 |
 | `operations` | 工作流步骤如何执行的指引 | 仅 `apply` 和 `archive` |
+| `lifecycle` | 在特定检查点添加可复用的独立操作。参见[生命周期操作](lifecycle-actions.md)。 | `create`、`apply` 和 `archive` 的初始指令（当操作匹配其 hooks 时）；你自己的工作流取用的自定义 hooks |
 
 config.yaml 的其他字段（`schema`、`store`、`references`）选择项目使用哪个 schema、哪个 OpenSpec 根目录。契约页覆盖了它们。
 

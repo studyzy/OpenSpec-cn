@@ -22,6 +22,8 @@ OpenSpec 复用了一些在 git、CI 和 Agent 工具中含义不同的词。每
 | **Main specs** | `openspec/specs/` 目录树：你系统当前已达成共识的行为。归档会把 deltas 合并进去。尚无 spec 的能力会从其 `ADDED` 需求获得一个。 | [归档](../start/quickstart.md#step-5-archive) |
 | **OpenSpec root** | 命令解析并操作的 `openspec/` 目录树：你仓库中的，或某个 store 的。 | [Stores](../multi-repo/stores.md#where-artifacts-get-created-when-using-stores) |
 | **OPSX** | 当前的 OpenSpec 工作流系统。其 1.x 命令使用 `/opsx:` 前缀。 |  |
+| **Preset** | 项目链接的共享 OpenSpec 配置：一个 schema，以及任意的 context、rules、操作指引和生命周期操作。 | [预设](../customize/presets.md) |
+| **Preset collection** | 存放预设及其所用 schema 的 git 仓库或文件夹。 | [预设](../customize/presets.md) |
 | **Profile** | init 安装哪些工作流：`core` 或 `custom`。 | [Profiles](../customize/profiles.md) |
 | **Propose** | 一步创建变更提案并生成其全部规划制品。Skill：`openspec-propose`。 | [快速开始](../start/quickstart.md) |
 | **Registry** | 机器级注册 store 列表，位于 `registry.yaml`。不是包注册表。 | [CLI](cli.md#openspec-store) |
