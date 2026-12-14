@@ -31,6 +31,8 @@ Where should OpenSpec keep this project’s skills?
 
 如果 GitHub 托管的 Copilot agent 从仓库读取 skills，就选这个。之后也可以用 `openspec-cn init --scope global` 切换。
 
+<a id="switch-to-global"></a>
+
 ## 切换到全局
 
 我们向大多数团队推荐这一项。skills 会全局安装在你的机器上，仓库里的副本会被移除。

@@ -10,7 +10,7 @@ import { MAX_REQUIREMENT_TEXT_LENGTH } from '../../../src/core/validation/consta
 // requirements that tripped it (#1976). Keep the stated limit tied to the
 // validator's constant so the two cannot drift.
 describe('specs instruction requirement length (#1976)', () => {
-  it('states the validator limit and how to stay under it', () => {
+  it('states the validator limit', () => {
     const schema = parseSchema(
       fs.readFileSync(
         path.join(__dirname, '..', '..', '..', 'schemas', 'spec-driven', 'schema.yaml'),

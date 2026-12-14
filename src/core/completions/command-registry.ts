@@ -20,7 +20,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
       },
       {
         name: 'force',
-        description: '自动清理旧版文件而不提示',
+        description: '清理旧版文件并丢弃受影响的全局 skill 编辑，不提示',
       },
       {
         name: 'profile',
@@ -57,7 +57,7 @@ export const COMMAND_REGISTRY: CommandDefinition[] = [
     flags: [
       {
         name: 'force',
-        description: '即使工具已是最新也强制更新',
+        description: '重写当前 skills 并丢弃受影响的全局 skill 编辑，不提示',
       },
       {
         name: 'dry-run',

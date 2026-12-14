@@ -9,6 +9,7 @@
  */
 
 import path from 'path';
+import type { GlobalSkillChange } from './global-skill-changes.js';
 import * as fs from 'fs';
 import os from 'os';
 import { FileSystemUtils } from '../utils/file-system.js';
@@ -53,6 +54,13 @@ export interface UpdatePlanFailure {
 
 export interface UpdatePlan {
   changes: UpdatePlanChange[];
+  /** Machine-wide writes are separate from the non-interactive project plan. */
+  globalSkills?: {
+    write: 'definite' | 'possible';
+    /** Setup hasn't selected tools yet, so changes cover only the shared folder. */
+    toolSelectionPending?: true;
+    changes: GlobalSkillChange[];
+  };
   /**
    * Steps a terminal user would be asked about. `changes` lists them as a
    * non-interactive run makes them. Empty for an ordinary refresh.
@@ -527,10 +535,9 @@ function listFilesRecursively(dirPath: string): string[] {
 /** Human-readable rendering of a dry-run plan. */
 export function formatUpdatePlan(plan: UpdatePlan): string {
   const lines: string[] = [];
+  const globalNote = plan.notes.find(note => note.code === 'global-skills');
   if (plan.changes.length === 0) {
-    // The notes below say what else the update does, outside this project's files.
-    const elsewhere = plan.notes.some((note) => note.code === 'global-skills');
-    lines.push(elsewhere ? '此文件夹中的文件不会变更。' : '无变更：skills 已是最新。');
+    if (!plan.globalSkills && !globalNote) lines.push('无变更：skills 已是最新。');
   } else {
     lines.push(`将变更 ${plan.changes.length} 个文件：`);
     const width = Math.max(...plan.changes.map((change) => change.action.length));
@@ -538,8 +545,23 @@ export function formatUpdatePlan(plan: UpdatePlan): string {
       lines.push(`  ${change.action.padEnd(width)}  ${change.path}  (${change.tool})`);
     }
   }
+  if (plan.globalSkills) {
+    if (lines.length) lines.push('');
+    // Only a direct refresh has the global-skills note. A project preview
+    // describes an alternative to the local changes above.
+    if (plan.globalSkills.toolSelectionPending) {
+      lines.push('若设置全局 skills：');
+      lines.push('此处仅显示共享文件。选定工具后，初始化会检查各工具文件夹中的编辑内容。');
+    } else {
+      lines.push(globalNote?.message ?? '若切换为全局 skills：');
+    }
+    for (const { action, path, edit } of plan.globalSkills.changes) {
+      lines.push(`  ${action.padEnd(6)}  ${path}${edit === 'clean' ? '' : ' (' + edit + ')'}`);
+    }
+  }
   for (const note of plan.notes) {
-    lines.push('');
+    if (plan.globalSkills && note === globalNote) continue;
+    if (lines.length) lines.push('');
     lines.push(`注意：${note.message}`);
   }
   for (const failure of plan.failures) {

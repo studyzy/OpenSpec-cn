@@ -161,7 +161,7 @@ openspec-cn list --specs
 这种带过滤的读取只是一份概览。在判断哪些内容已被覆盖或应当变更之前，请用 \`openspec-cn show "<spec-id>" --type spec\`（\`--store\` 规则同上）完整阅读每个相关 spec，包括其中的场景。
 
 然后从解析的根路径读取项目自身的上下文 - \`<root.path>/openspec/config.yaml\`（或 \`config.yml\`）。使用上面返回的 \`root.path\`，若两者均不存在则跳过：
-- \`context\`：项目背景 - 技术栈、约定、约束
+- \`context\`：面向 OpenSpec 工作流的项目级约束与指引
 - \`rules\`：按制品 ID 索引 - 某个制品的条目仅在你写入该制品时适用
 
 让你的思考基于这些。它们是给你遵循的约束，不是要复制的内容：不要将它们复制到对话或你创建的任何制品中。
@@ -502,7 +502,7 @@ openspec-cn list --specs
 这种带过滤的读取只是一份概览。在判断哪些内容已被覆盖或应当变更之前，请用 \`openspec-cn show "<spec-id>" --type spec\`（\`--store\` 规则同上）完整阅读每个相关 spec，包括其中的场景。
 
 然后从解析的根路径读取项目自身的上下文 - \`<root.path>/openspec/config.yaml\`（或 \`config.yml\`）。使用上面返回的 \`root.path\`，若两者均不存在则跳过：
-- \`context\`：项目背景 - 技术栈、约定、约束
+- \`context\`：面向 OpenSpec 工作流的项目级约束与指引
 - \`rules\`：按制品 ID 索引 - 某个制品的条目仅在你写入该制品时适用
 
 让你的思考基于这些。它们是给你遵循的约束，不是要复制的内容：不要将它们复制到对话或你创建的任何制品中。

@@ -1,18 +1,18 @@
 ---
 name: openspec
-description: 任何 OpenSpec 工作的起点。当用户提出 OpenSpec 相关请求却没有点名某个 skill、不确定在 OpenSpec 里该怎么做、询问某个变更的进展或下一步、或一次要求多个 OpenSpec 步骤时使用。用户只说 "openspec" 且没有更具体的 OpenSpec skill 匹配时也使用。
+description: 任何 OpenSpec 工作的起点。对 openspec/config.yaml 的任何编辑，哪怕只改一条规则，都使用本 skill。当用户提出 OpenSpec 相关请求却没有点名某个 skill、不确定在 OpenSpec 里该怎么做、询问某个变更的进展或下一步、或一次要求多个 OpenSpec 步骤时使用。用户只说 "openspec" 且没有更具体的 OpenSpec skill 匹配时也使用。
 allowed-tools: Bash(openspec-cn:*)
 license: MIT
 compatibility: 需要 openspec-cn CLI。
 metadata:
   author: openspec
   version: "1.0"
-  references: "183cc9333483"
+  references: "dfe216e60806"
 ---
 
 OpenSpec 帮助人与编程 Agent 就软件该做什么达成一致，并在代码变化后保持这份共识为真。每个变更都规划为对 specs 的一次更新，在写代码前经过评审，构建完成后再合并进 specs。
 
-你是本项目中一切 OpenSpec 工作的起点。先弄清用户需要什么，然后做三件事之一：回答他的问题、把请求交给负责该工作的 skill、或按顺序运行多个 skill。
+使用与请求匹配的 reference 或工作流 skill。
 
 **OpenSpec 如何组织**
 
@@ -35,11 +35,11 @@ OpenSpec 帮助人与编程 Agent 就软件该做什么达成一致，并在代�
 
 无论走哪个分支，都绝不能把创建根目录当作副作用：在用户要求之前不要运行 `openspec-cn init`，不要手工创建 `openspec/` 文件，也不要让任何命令创建它。
 
-**当用户不确定时**
+**读取匹配的参考**
 
-如果他问进展如何或下一步做什么，读取 `references/where-things-stand.md` 并按它操作。
-
-如果他问 OpenSpec 如何工作或如何配置某项内容，读取 `references/answers.md` 并据此回答。
+- 进展或下一步 → `references/where-things-stand.md`
+- 在 `openspec/config.yaml` 或 `config.yml` 中写入或编辑项目指引 → `references/project-config.md`
+- 常规帮助、设置、lifecycle 动作或故障排查 → `references/answers.md`
 
 **挑选 skill**
 

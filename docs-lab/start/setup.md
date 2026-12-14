@@ -16,9 +16,7 @@ cd <your-project>
 openspec-cn init
 ```
 
-init 会询问你使用哪些 AI 工具，为你选中的工具写入工作流文件，并报告你得到了什么：
-
-选择你使用的工具。在新项目中，skills 会全局安装。运行 `openspec-cn init --scope project` 可让它们留在你的项目仓库里。
+根据提示选择你使用的编码工具。OpenSpec 会安装它们所需的 skills。
 
 **设置脚本的破坏性变更。** 在 2.0 中，`openspec-cn init --tools claude` 会把 skill 文件写进一个新仓库。现在它默认把它们安装到机器上。如果你的脚本会为队友或 CI 提交 skills，请使用 `openspec-cn init --scope project --tools claude`。
 
@@ -32,7 +30,7 @@ Created: Claude Code
 Config: openspec/config.yaml (schema: spec-driven)
 ```
 
-skills 在这个项目中时：
+要让 skills 留在仓库里，改为运行 `openspec-cn init --scope project`。下面是 Claude Code 的示例。
 
 ```
 OpenSpec Setup Complete
@@ -165,8 +163,8 @@ openspec-cn init --scope global --tools claude
 #### 把已有项目迁移到全局 skills
 
 1. 保存对内置 skills 的任何改动，并把你添加进内置 skill 文件夹的任何文件移出去：update 会整体替换这些文件夹。把团队指引放到 `openspec/config.yaml` 的 `rules` 或 `context` 下，或者给自定义 skill 另起一个名字。
-2. 在终端中运行 `openspec-cn update`。选择 **Switch to global** 把 skills 安装到你的机器上并移除仓库里的副本。要让 skills 留在项目仓库里，在 **Keep in this project** 上按 Enter，并提交更新后的 `openspec/config.yaml`——OpenSpec 会把这个选择记为 `skillsScope: project`。其他检出会记住这个选择。之后可以用 `openspec-cn init --scope global` 切换。
-3. 如果你切换到了全局，提交这些移除。拉取该提交后，每位队友在终端中运行 `openspec-cn update`，对"是否在他们的机器上设置 skills"回答 **Yes**，并选择他们的工具。在脚本中或由 agent 调用时，他们改为运行 `openspec-cn init --tools <ids>`。
+2. 运行 `openspec-cn init --scope global` 把 skills 安装到你的机器上并移除仓库副本。
+3. 提交这些移除和任何配置改动。拉取后，队友运行 `openspec-cn update` 并按提示操作。
 
 为 GitHub 托管的 Copilot agent 保留项目级 skills。它能读取已提交的文件，但读不到你的主目录。只运行 `openspec-cn validate` 的 CI 任务不需要 skills。对于会安装它们的任务，参见 [OPENSPEC_SKILLS_SCOPE](../reference/configuration/environment-variables.md#openspec_skills_scope)。
 

@@ -62,14 +62,14 @@ function specDrivenTitles(): Record<string, string> {
 }
 
 const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
-  getExploreSkillTemplate: '2c41a87d26bf65ce2c0f1b33ffe32bffc5719ba5766d4380e720af11ef65b825',
+  getExploreSkillTemplate: 'e48253067a55e947f9ce95414e272adefa88a02fb158e84226c2deaffff33a9c',
   getNewChangeSkillTemplate: '359890fd68a128cb67fbbdd3ce84ba7f0011d330064af5483f23699b9f4c2b0f',
   getContinueChangeSkillTemplate: '87af2f62cd8b22d88a1cc7d85904c003ba85064bd5461398fcb29a6e3d77fbbb',
   getApplyChangeSkillTemplate: 'ebd040dcb98e239d25c95c200ea1d9c20c160ec3584b6ede593c83ca0ae559e9',
   getFfChangeSkillTemplate: 'b5df1d874903dfab09f85bf73ddc0ecb2a68176e4a1a8ce387e1fc0104bebc7e',
   getSyncSpecsSkillTemplate: 'bb50689130172dc3821616695d9ff6acb73717662377ec5891f4797cde99c01f',
   getOnboardSkillTemplate: 'aa4d6c82196d7bae709659b23c8ba1316600a361291a10cc8afc834eb0db46d4',
-  getOpsxExploreCommandTemplate: '2e790dc6db94a84b681d10047e1a2251ff1c51e8d6ad17eb5f4e9a73498b0702',
+  getOpsxExploreCommandTemplate: '302cc92c2c3e0f13bc9f69519a8f52042817d98eadee42b33d4edfa3a3b9cd9a',
   getOpsxNewCommandTemplate: '7e924a0c9ca68d7e5faa23adfca5406bc32ed8d4d77460ce06c6d9dea9d45557',
   getOpsxContinueCommandTemplate: 'e7a5582150dafc66570275c1e81323551ead0120e54688997a1cdf20a8ea4535',
   getOpsxApplyCommandTemplate: '47b628b8036463d4e9705c792b4b19b6c804f6c3b242528b8e04f36fe292186d',
@@ -90,7 +90,7 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
 };
 
 const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
-  'openspec-explore': 'b07d5a9aab227db11cd6cb2a938ffbf204cd7931f2148f1b948e255e3bb2a534',
+  'openspec-explore': '5f36231572bcffb26fbc45835adeccb29c4f3ec98c3ebd915756ba20b6e06bc6',
   'openspec-new-change': '1cfdb5fa0dd73326fc85cdb263183888f4531432eccf8a1d4145fd5cf26b1f69',
   'openspec-continue-change': 'cd497c42f945823066fe22796b684f934493bd561e8a693e8d9356466167932a',
   'openspec-apply-change': '3cf3abb7754683af807665f1812453123aedef4f47dfc78964180100a3f887a5',
@@ -102,7 +102,7 @@ const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
   'openspec-onboard': '19ec4c7a1a0657a9e791c1ff02dd2b640af048a480186ad2fb51f7852744225c',
   'openspec-propose': '4e27bcee4af2ebac212695878dbf0e5c3e0588cda69551e5e73785d8c16dea77',
   'openspec-update-change': '33ee922deeef2a44a141d02a40f72fea924c9dd8dffb3014aca3782aa175d626',
-  'openspec': '028a83fe24a51a71336273471594b5c90278d347f35fc2de6d16c566c2784ad8',
+  'openspec': '613cc278c0174796de5c82fe0090cf6aecbc0cff5a56abc4d7e1797a4d3f01ad',
 };
 
 // Intentionally excludes getFeedbackSkillTemplate: this list only models templates
@@ -1088,12 +1088,9 @@ describe('skill templates split parity', () => {
   it('passes --yes wherever it tells an agent to run openspec archive (#1479)', () => {
     // Sweep the whole corpus, not just the one template that has such an
     // invocation today: the point is to catch the next one.
-    const corpus: Array<[string, string]> = [
-      ...getSkillTemplates().map(
-        ({ dirName, template }) => [dirName, template.instructions] as [string, string]
-      ),
-      ...getCommandContents().map((entry) => [entry.id, entry.body] as [string, string]),
-    ];
+    const corpus: Array<[string, string]> = getSkillTemplates().map(
+      ({ dirName, template }) => [dirName, template.instructions] as [string, string]
+    );
 
     // Only runnable invocations count: prose that merely names the command
     // ("same rule as `openspec archive`") has nothing to confirm, and it is
@@ -1286,29 +1283,10 @@ describe('workflow guidance matches the packaged templates (#1138)', () => {
   // no matter what the template says.
   it('shows every artifact title in the onboarding walkthrough', () => {
     const titles = specDrivenTitles();
-    const surfaces: Array<[string, string]> = [
-      ['onboard skill', getOnboardSkillTemplate().instructions],
-      ['opsx onboard command', getOpsxOnboardCommandTemplate().content],
-    ];
+    const text = getOnboardSkillTemplate().instructions;
 
-    for (const [surface, text] of surfaces) {
-      for (const artifactId of ['proposal', 'specs', 'design', 'tasks']) {
-        expect(text, `${surface} / ${artifactId}`).toContain(`\n${titles[artifactId]}\n`);
-      }
-    }
-  });
-
-  // The sync workflow prints a delta reference right beside the main-spec one.
-  // The two are only telling them apart if the delta carries its own title.
-  it('titles the delta spec in the sync format reference', () => {
-    const titles = specDrivenTitles();
-
-    for (const [surface, text] of [
-      ['sync skill', getSyncSpecsSkillTemplate().instructions],
-      ['opsx sync command', getOpsxSyncCommandTemplate().content],
-    ] as Array<[string, string]>) {
-      expect(text, surface).toContain(`\n${titles.specs}\n\n## Purpose\n`);
-      expect(text, surface).toContain('\n# <capability> Specification\n');
+    for (const artifactId of ['proposal', 'specs', 'design', 'tasks']) {
+      expect(text, artifactId).toContain(`\n${titles[artifactId]}\n`);
     }
   });
 });

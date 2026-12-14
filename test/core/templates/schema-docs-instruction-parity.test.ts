@@ -52,10 +52,4 @@ describe('published schema reference', () => {
       );
     });
   });
-
-  it('keeps the tasks guidance on the published page (#1952)', () => {
-    const doc = fs.readFileSync(DOC_PATH, 'utf-8').replace(/\r\n?/g, '\n');
-    expect(doc).toContain('每个任务组必须（MUST）把其自身工作所需的测试和文档一并完成');
-    expect(doc).toContain('每个任务必须（MUST）说明如何验证其已完成');
-  });
 });

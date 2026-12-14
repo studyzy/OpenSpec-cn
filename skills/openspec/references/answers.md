@@ -1,13 +1,13 @@
 # 常见问题
 
-当用户问 OpenSpec 如何工作、或如何设置时使用。在依赖某个标志之前，先用 CLI 自己的帮助（`openspec-cn <command> --help`）核对答案。
+在依赖某个标志之前，先用 CLI 自己的帮助（`openspec-cn <command> --help`）核对答案。
 
 ## 文件都在哪里
 
 - `openspec/specs/<capability>/spec.md`：系统当下的行为，以带场景的需求描述。
 - `openspec/changes/<name>/`：一个计划中的变更。通常有 `proposal.md`、`specs/`（spec 更新）、`design.md`（可选）和 `tasks.md`。
 - `openspec/changes/archive/`：已完成的变更。
-- `openspec/config.yaml`：项目的 schema、每个 Agent 都会读到的 `context` 行、每个制品的 `rules`，以及链接的预设。
+- `openspec/config.yaml`：项目的 schema、工作流指引（每个 Agent 都会读到的 `context` 行、每个制品的 `rules`），以及链接的预设。
 
 ## 查看状态
 

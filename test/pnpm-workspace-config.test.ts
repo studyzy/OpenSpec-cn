@@ -22,7 +22,7 @@ describe('pnpm workspace configuration', () => {
       .filter((key) => key.startsWith('esbuild@'))
       .map((key) => key.slice('esbuild@'.length));
 
-    expect(workspace.packages).toEqual(['.']);
+    expect(workspace.packages).toBeUndefined();
     expect(esbuildVersions).toHaveLength(1);
     expect(workspace.allowBuilds).toEqual({
       [`esbuild@${esbuildVersions[0]}`]: true,
@@ -74,14 +74,18 @@ describe('pnpm workspace configuration', () => {
 
   it('includes install policy changes in Nix and security validation', () => {
     const flake = fs.readFileSync(path.join(projectRoot, 'flake.nix'), 'utf8');
-    const ci = fs.readFileSync(path.join(projectRoot, '.github/workflows/ci.yml'), 'utf8');
+    // Which changed files send a CI run through the Nix build.
+    const classifier = fs.readFileSync(
+      path.join(projectRoot, 'scripts/ci/classify-changes.mjs'),
+      'utf8'
+    );
     const security = fs.readFileSync(
       path.join(projectRoot, '.github/workflows/security.yml'),
       'utf8'
     );
 
     expect(flake).toContain('./pnpm-workspace.yaml');
-    expect(ci).toContain("- 'pnpm-workspace.yaml'");
+    expect(classifier).toContain("'pnpm-workspace.yaml',");
     expect(security).toContain("- '**/pnpm-workspace.yaml'");
   });
 });

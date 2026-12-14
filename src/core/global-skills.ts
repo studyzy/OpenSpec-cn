@@ -5,8 +5,11 @@ import { getSupportedAgents } from 'skills';
 import { AI_TOOLS, installerAgent, OPENSPEC_SKILL_NAMES } from './config.js';
 import { getGlobalDataDir } from './global-config.js';
 import { withRouter } from './profiles.js';
+import { getSkillTemplates } from './shared/skill-generation.js';
 import { getConfiguredTools } from './shared/tool-detection.js';
-import { expectedSkillFiles, installReleaseSkills, removeManagedSkills, type SkillScope } from './skill-installer.js';
+import { expectedSkillFiles, installReleaseSkills, readGlobalSkillLock, removeManagedSkills, type SkillScope } from './skill-installer.js';
+import { globalSkillChanges, type GlobalSkillChange } from './global-skill-changes.js';
+import { isInteractive } from '../utils/interactive.js';
 
 export type { SkillScope };
 export const SKILL_SCOPES: readonly SkillScope[] = ['global', 'project'];
@@ -65,35 +68,79 @@ type GlobalInstallInput = {
   workflows: readonly string[];
   version: string;
   dryRun?: boolean;
-  force?: boolean;
+  overwriteEdits?: boolean;
+  rewriteCurrent?: boolean;
+  interactive?: boolean;
+  movesProject?: boolean;
 };
+
+async function confirmGlobalChanges(changes: GlobalSkillChange[], input: GlobalInstallInput) {
+  const atRisk = changes.filter(change => change.edit !== 'clean');
+  if (!atRisk.length) return;
+  const warning = [
+    '以下文件跨项目共享，包含编辑内容或无法校验：',
+    ...atRisk.map(file => `  ${file.action}  ${file.path} (${file.edit})`),
+  ].join('\n');
+  const canAsk = input.interactive ?? isInteractive();
+  if (canAsk) {
+    console.log(warning);
+    const { confirm } = await import('@inquirer/prompts');
+    try {
+      if (await confirm({ message: '丢弃这些改动并更新全局 skills？', default: false })) return;
+    } catch (error) {
+      if (!(error instanceof Error && error.name === 'ExitPromptError')) throw error;
+    }
+  }
+  throw new Error(
+    (canAsk ? '' : warning + '\n') +
+    '全局 skills 保持不变。' +
+    (input.movesProject ? '本项目保留了自己的 skills。' : '') +
+    '重试前请将编辑内容保存到所列 skill 文件夹之外。' +
+    (canAsk ? '' : '如需查看改动，请在终端中不带 --tools 重新运行；使用 --force 可丢弃它们。')
+  );
+}
 
 export async function installGlobalSkills(input: GlobalInstallInput) {
   const refresh = async () => {
     const before = await readGlobalSkills();
     const agents = [...new Set(['universal', ...before.agents, ...(input.toolIds ?? []).map(id => installerAgent(id).id)])];
-    const expected = expectedSkillFiles(input.version, withRouter(input.workflows));
-    const skills = [...expected.keys()];
-    const removedSkills = before.skills.filter(name => !expected.has(name));
+    const skills = getSkillTemplates(withRouter(input.workflows)).map(skill => skill.dirName);
+    // Init can only move a project if there are global skills to replace its
+    // copies. An empty profile clears the machine only on a direct refresh.
+    if (input.movesProject && !skills.length) {
+      return { skills, removedSkills: [], unchanged: true, changes: [] };
+    }
+    const removedSkills = before.skills.filter(name => !skills.includes(name));
     const dirs = globalDirectories();
-    const current = agents.every(agent => skills.every(name => {
-      const dir = dirs.get(agent) ?? dirs.get('universal')!;
-      return [...expected.get(name)!].every(([file, text]) => {
-        try {
-          return readFileSync(path.join(dir, name, file), 'utf8').replaceAll('\r\n', '\n') === text;
-        } catch {
-          return false;
-        }
+    const shared = dirs.get('universal')!;
+    const targetsByDir = new Set(agents.map(agent => dirs.get(agent) ?? shared));
+    // removeSkills also cleans up old copies under universal agents' own folders.
+    const universal = getSupportedAgents().filter(agent => agent.universal && agent.globalSkillsDir);
+    const removalDirs = new Set([...targetsByDir, ...universal.map(agent => agent.globalSkillsDir!)]);
+    const { lock } = await readGlobalSkillLock();
+    const released = expectedSkillFiles(input.version);
+    const changes: GlobalSkillChange[] = [];
+    const install: string[] = [];
+    for (const name of [...skills, ...removedSkills]) {
+      const remove = removedSkills.includes(name);
+      const record = lock.skills[name];
+      const files = globalSkillChanges({
+        name, shared, remove, force: input.rewriteCurrent,
+        directories: remove ? removalDirs : targetsByDir,
+        released: released.get(name)!,
+        installedHash: record?.source === 'studyzy/OpenSpec-cn' ? record.skillFolderHash : undefined,
       });
-    }));
-    const unchanged = current && !input.force && !removedSkills.length;
+      if (files.length && !remove) install.push(name);
+      changes.push(...files);
+    }
+    const unchanged = !install.length && !removedSkills.length;
     if (!unchanged && !input.dryRun) {
+      if (!input.overwriteEdits) await confirmGlobalChanges(changes, input);
       const targets = { scope: 'global', agents } as const;
-      const failures = await installReleaseSkills(targets, skills, input.version);
+      const failures = await installReleaseSkills(targets, install, input.version);
       if (failures.size) throw new Error([...failures.values()].map(error => error.message).join('\n'));
       // Drop excluded workflows only after all selected skills are available.
-      const universal = getSupportedAgents().filter(agent => agent.universal && agent.globalSkillsDir).map(agent => agent.id);
-      await removeManagedSkills({ ...targets, agents: [...new Set([...agents, ...universal])] }, removedSkills);
+      await removeManagedSkills({ ...targets, agents: [...new Set([...agents, ...universal.map(agent => agent.id)])] }, removedSkills);
       // The package can fail to remove a tool's copy without reporting it.
       const left = [...new Set(agents.flatMap(agent => {
         const dir = dirs.get(agent) ?? dirs.get('universal')!;
@@ -103,7 +150,7 @@ export async function installGlobalSkills(input: GlobalInstallInput) {
         throw new Error(`无法移除 ${left.join(', ')}。请手动删除${left.length === 1 ? '它' : '它们'}，然后重新运行 openspec-cn update。`);
       }
     }
-    return { skills, removedSkills, unchanged };
+    return { skills, removedSkills, unchanged, changes };
   };
   return input.dryRun ? refresh() : withGlobalSkillsLock(refresh);
 }

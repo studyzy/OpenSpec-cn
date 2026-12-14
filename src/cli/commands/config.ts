@@ -23,7 +23,7 @@ export function registerConfigCommand(program: Command): void {
     .command('path')
     .description('显示配置文件位置')
     .action(async () => {
-      const { configPathCommand } = await import('../../commands/config.js');
+      const { configPathCommand } = await import('../../commands/config-read.js');
       configPathCommand();
     });
 
@@ -33,7 +33,7 @@ export function registerConfigCommand(program: Command): void {
     .description('显示当前所有设置')
     .option('--json', '以 JSON 格式输出')
     .action(async (options: { json?: boolean }) => {
-      const { configListCommand } = await import('../../commands/config.js');
+      const { configListCommand } = await import('../../commands/config-read.js');
       configListCommand(options);
     });
 
@@ -42,7 +42,7 @@ export function registerConfigCommand(program: Command): void {
     .command('get <key>')
     .description('获取特定值（原始格式，可用于脚本）')
     .action(async (key: string) => {
-      const { configGetCommand } = await import('../../commands/config.js');
+      const { configGetCommand } = await import('../../commands/config-read.js');
       configGetCommand(key);
     });
 

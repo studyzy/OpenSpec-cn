@@ -6,6 +6,7 @@
  * its `references/` files.
  */
 import type { SkillTemplate } from '../types.js';
+import { PROJECT_CONFIG_REFERENCE } from './project-config.js';
 import { ROUTER_PROJECT_ROOT_GUARD } from './project-root.js';
 
 export const ROUTER_SKILL_NAME = 'openspec';
@@ -24,14 +25,14 @@ const WHERE_THINGS_STAND = `# 当前进展
 
 const ANSWERS = `# 常见问题
 
-当用户问 OpenSpec 如何工作、或如何设置时使用。在依赖某个标志之前，先用 CLI 自己的帮助（\`openspec-cn <command> --help\`）核对答案。
+在依赖某个标志之前，先用 CLI 自己的帮助（\`openspec-cn <command> --help\`）核对答案。
 
 ## 文件都在哪里
 
 - \`openspec/specs/<capability>/spec.md\`：系统当下的行为，以带场景的需求描述。
 - \`openspec/changes/<name>/\`：一个计划中的变更。通常有 \`proposal.md\`、\`specs/\`（spec 更新）、\`design.md\`（可选）和 \`tasks.md\`。
 - \`openspec/changes/archive/\`：已完成的变更。
-- \`openspec/config.yaml\`：项目的 schema、每个 Agent 都会读到的 \`context\` 行、每个制品的 \`rules\`，以及链接的预设。
+- \`openspec/config.yaml\`：项目的 schema、工作流指引（每个 Agent 都会读到的 \`context\` 行、每个制品的 \`rules\`），以及链接的预设。
 
 ## 查看状态
 
@@ -71,10 +72,10 @@ store 是注册在本机上的、独立于代码仓库的 OpenSpec 仓库，用�
 export function getRouterSkillTemplate(): SkillTemplate {
   return {
     name: ROUTER_SKILL_NAME,
-    description: '任何 OpenSpec 工作的起点。当用户提出 OpenSpec 相关请求却没有点名某个 skill、不确定在 OpenSpec 里该怎么做、询问某个变更的进展或下一步、或一次要求多个 OpenSpec 步骤时使用。用户只说 "openspec" 且没有更具体的 OpenSpec skill 匹配时也使用。',
+    description: '任何 OpenSpec 工作的起点。对 openspec/config.yaml 的任何编辑，哪怕只改一条规则，都使用本 skill。当用户提出 OpenSpec 相关请求却没有点名某个 skill、不确定在 OpenSpec 里该怎么做、询问某个变更的进展或下一步、或一次要求多个 OpenSpec 步骤时使用。用户只说 "openspec" 且没有更具体的 OpenSpec skill 匹配时也使用。',
     instructions: `OpenSpec 帮助人与编程 Agent 就软件该做什么达成一致，并在代码变化后保持这份共识为真。每个变更都规划为对 specs 的一次更新，在写代码前经过评审，构建完成后再合并进 specs。
 
-你是本项目中一切 OpenSpec 工作的起点。先弄清用户需要什么，然后做三件事之一：回答他的问题、把请求交给负责该工作的 skill、或按顺序运行多个 skill。
+使用与请求匹配的 reference 或工作流 skill。
 
 **OpenSpec 如何组织**
 
@@ -84,11 +85,11 @@ export function getRouterSkillTemplate(): SkillTemplate {
 
 ${ROUTER_PROJECT_ROOT_GUARD}
 
-**当用户不确定时**
+**读取匹配的参考**
 
-如果他问进展如何或下一步做什么，读取 \`references/where-things-stand.md\` 并按它操作。
-
-如果他问 OpenSpec 如何工作或如何配置某项内容，读取 \`references/answers.md\` 并据此回答。
+- 进展或下一步 → \`references/where-things-stand.md\`
+- 在 \`openspec/config.yaml\` 或 \`config.yml\` 中写入或编辑项目指引 → \`references/project-config.md\`
+- 常规帮助、设置、lifecycle 动作或故障排查 → \`references/answers.md\`
 
 **挑选 skill**
 
@@ -117,6 +118,7 @@ ${ROUTER_PROJECT_ROOT_GUARD}
 如果请求包含多步，例如"实现这个变更，然后归档它"，就按顺序、一次一个 skill 地完成。遵循每个 skill 的指令，完成一个再开始下一个。若某个 skill 需要用户输入或不可用，就停下并说明还剩下什么。若已知后续某个 skill 不可用，在开始前就提出来。`,
     references: {
       'answers.md': ANSWERS,
+      'project-config.md': PROJECT_CONFIG_REFERENCE,
       'where-things-stand.md': WHERE_THINGS_STAND,
     },
     license: 'MIT',

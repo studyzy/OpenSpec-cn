@@ -4,28 +4,23 @@ import os from 'node:os';
 import path from 'node:path';
 import {
   generateSkillContent,
-  getCommandTemplates,
   getSkillTemplates,
 } from '../../../src/core/shared/skill-generation.js';
 import { getGlobalDataDir, registerStore } from '../../../src/core/index.js';
 import { runCLI } from '../../helpers/run-cli.js';
 
-// Go through getSkillTemplates/getCommandTemplates, the entry points init and
-// update use. The text is the same for every workflow list.
+// Go through getSkillTemplates, the entry point init and update use. The text
+// is the same for every workflow list.
 const WORKFLOWS = ['archive', 'bulk-archive', 'sync'];
 const skill = (workflowId: string): string =>
   generateSkillContent(
     getSkillTemplates(WORKFLOWS).find((entry) => entry.workflowId === workflowId)!.template,
     'test'
   );
-const command = (id: string): string =>
-  getCommandTemplates(WORKFLOWS).find((entry) => entry.id === id)!.template.content;
 
 const surfaces = [
   ['archive skill', skill('archive')],
-  ['archive command', command('archive')],
   ['bulk archive skill', skill('bulk-archive')],
-  ['bulk archive command', command('bulk-archive')],
 ] as const;
 
 describe('archive task discovery uses schema-resolved CLI progress', () => {

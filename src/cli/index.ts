@@ -279,7 +279,7 @@ program
   .option('--tools <tools>', '非交互式配置 AI 工具（"all"、"none" 或逗号分隔的工具 ID 列表）')
   .addHelpText('after', initToolsHelp)
   .option('--language <language>', '用此语言编写新的 OpenSpec 制品')
-  .option('--force', '自动清理旧文件而不提示')
+  .option('--force', '清理旧版文件并丢弃受影响的全局 skill 编辑，不提示')
   .option('--profile <profile>', '覆盖全局配置档案（core 或 custom）')
   .option('--no-animation', '显示静态欢迎屏而非动画版')
   .option('--copilot-cloud', '无需提示直接配置 GitHub Copilot 云端 coding-agent 文件')
@@ -347,7 +347,7 @@ program
 program
   .command('update [path]')
   .description('更新 OpenSpec 指令文件')
-  .option('--force', '即使工具已是最新也强制更新')
+  .option('--force', '重写当前 skills 并丢弃受影响的全局 skill 编辑，不提示')
   .option('--dry-run', '仅报告更新会做哪些改动，不写入任何内容')
   .option('--json', '配合 --dry-run，将计划改动以 JSON 输出')
   .action(

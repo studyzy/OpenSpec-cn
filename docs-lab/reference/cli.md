@@ -53,7 +53,7 @@
 | 命令 | 作用 |
 |---|---|
 | [`openspec-cn version`](#openspec-cn-version) | 报告已安装的版本，并可选检查更新。 |
-| [`openspec-cn install`](#openspec-cn-install) | 安装独立 `openspec`，无需 Node.js 即可运行。 |
+| [`openspec-cn install`](#openspec-cn-install) | 安装独立 `openspec-cn`，无需 Node.js 即可运行。 |
 | [`openspec-cn feedback`](#openspec-cn-feedback) | 提交关于 OpenSpec 的反馈。 |
 | [`openspec-cn completion`](#openspec-cn-completion) | 安装或生成 shell 补全。 |
 
@@ -106,15 +106,25 @@ openspec-cn init --scope project --tools claude
 
 | 标志 | 作用 |
 |---|---|
-| `--tools <tools>` | 逗号分隔的工具 id、`all` 或 `none`。跳过选择器。id 列在[支持的工具](supported-tools.md)中。 |
+| `--tools <tools>` | 逗号分隔的[工具 id](supported-tools.md)、`all` 或 `none`。跳过提示。没有 `--force` 时，若会丢弃编辑过的全局 skills，init 会以退出码 1 结束。 |
 | `--language <language>` | 为新项目配置添加语言指令。当仓库的 `store:` 行指向外部 store 时会被拒绝。 |
-| `--force` | 不询问就删除旧版 OpenSpec 布局中的文件。交互式运行否则会先确认清理。 |
+| `--force` | 不询问就清理旧版布局文件，并丢弃受影响的、编辑过的全局 skills。 |
 | `--profile <profile>` | 覆盖本次运行的全局配置 profile：`core`（标准工作流集合）或 `custom`（全局配置中保存的工作流）。 |
 | `--no-animation` | 显示静态欢迎屏而不是动画版。 |
 | `--copilot-cloud`, `--no-copilot-cloud` | 写入或不写入 GitHub 托管的 Copilot agent 所需的文件。它们要求 skills 放在项目中。参见 [GitHub Copilot](supported-tools.md#github-copilot)。 |
 | `--scope <scope>` | 为这台机器（`global`）安装 skills，或把它们随仓库提交（`project`）。 |
 
-不指定 `--scope` 时，仓库中已有的 skills 会留在项目里。在这样的仓库中使用 `--scope global`，会把 skills 安装到你的机器上并不经询问地移除仓库副本。对于新设置，`--scope` 优先于 `OPENSPEC_SKILLS_SCOPE`，其次是机器的 `skillsScope` 设置。默认值为 `global`，除非所请求的工具需要项目范围，或你请求了托管的 Copilot。
+已有自己的 skills 的项目会保留它们，除非你指定 `--scope global`。
+
+切换到全局 skills 时，OpenSpec 会先安装它们，再移除项目中的副本。
+
+对于新项目，OpenSpec 按以下顺序选择 skills 的安装位置。
+
+1. `--scope`
+2. `OPENSPEC_SKILLS_SCOPE`
+3. 机器的 `skillsScope` 设置
+
+默认全局安装 skills，除非你使用的工具要求项目 skills，或你启用了托管的 Copilot。
 
 **输出**
 
@@ -155,14 +165,32 @@ openspec-cn update --force   # 即使文件是最新的也重写
 openspec-cn update --dry-run # 列出更新会改动什么，但不做任何改动
 ```
 
-在终端中运行 update，可以把已有项目切换到全局 skills。按 Enter 保留项目级 skills。维护者提交移除后，队友在各自的检出中运行 update 以设置他们的工具。无终端的运行保持当前范围。
+**哪些 skills 会被更新**
 
-update 会把 skills 刷新为与你当前运行的 OpenSpec 版本一致，降级后也是如此。
+update 会安装与你当前 CLI 版本匹配的 skills。
 
-- **项目级 skills**：在项目中运行 `openspec-cn update`。全局 skills 保持不变。
-- **全局 skills**：在项目之外、或在使用全局 skills 的项目中运行 `openspec-cn update`。
+| skills 安装在哪里 | 在哪里运行 `openspec-cn update` |
+|---|---|
+| 项目中 | 在该项目中 |
+| 全局 | 项目之外，或在使用全局 skills 的项目中 |
 
-如果全局 skills 需要更新，项目内的 update 会告诉你如何更新它们。dry-run 计划会列出任何计划中的全局 skill 更新。设置 `OPENSPEC_NO_UPDATE_CHECK=1` 可跳过 CLI 升级提议。
+更新项目 skills 不会改动全局 skills，除非你选择切换。
+
+**切换到全局 skills**
+
+用这个命令[把已有项目迁移到全局 skills](../help/upgrade-to-2-1.md#switch-to-global)，即使已经保存过项目偏好也可以。
+
+```bash
+openspec-cn init --scope global
+```
+
+如果项目有自己的 skills 且你还没有保存偏好，`openspec-cn update` 在终端中也会提供这个选择。按 Enter 让 skills 留在项目中。自动化更新会保持 skills 的位置不变。
+
+**编辑过的全局 skills**
+
+在替换或删除你编辑过的全局 skill 文件，或它无法验证的文件之前，OpenSpec 会先询问。
+
+拒绝会让全局 skills 和项目 skills 都保持不变。使用 `--force` 可不询问地丢弃这些编辑内容，脚本中也是如此。
 
 **参数**
 
@@ -174,18 +202,15 @@ update 会把 skills 刷新为与你当前运行的 OpenSpec 版本一致，降�
 
 | 标志 | 作用 |
 |---|---|
-| `--force` | 即使每个已配置工具的文件都是最新的也重写。 |
-| `--dry-run` | 报告更新将新增、修改或删除的每一个文件，并且不写入任何内容。不检查 CLI 升级，也不提示。可与 `--force` 组合以预览强制更新。 |
-| `--json` | 与 `--dry-run` 搭配时，以 JSON 打印计划。不带 `--dry-run` 时以退出码 1 结束。 |
+| `--force` | 即使 skills 已是最新也重写。不切换范围，丢弃受影响、编辑过的全局 skills。 |
+| `--dry-run` | 显示将改动什么，不写入文件也不提问。跳过 CLI 升级检查。 |
+| `--json` | 以 JSON 打印 dry-run 结果。需要搭配 `--dry-run`。 |
+
+设置 `OPENSPEC_NO_UPDATE_CHECK=1` 可跳过 CLI 升级提议。
 
 **预览更新**
 
-`--dry-run` 会规划一次非交互式运行将执行的更新：同一条代码路径，但每一次写入和删除都会被记录下来，而不是真的执行。真实更新会触碰的每一个文件都会被列出，包括：
-
-- 把 OpenSpec 文件从工具原先的目录迁出（`.kimi/` → `.kimi-code/`、`.windsurf/` → `.devin/`、`.codex/` 与 `.agent/` → `.agents/`）；
-- 为 profile 之前的老安装保存其全局配置；
-- 同步 GitHub Copilot 云端编程 Agent 文件；
-- 在 `--force` 下，为只在旧版产物中发现的工具做设置并清理这些产物，包括已退役的全局 Codex 提示词。
+查看 OpenSpec 会新增、更新或删除哪些文件。
 
 ```bash
 openspec-cn update --dry-run
@@ -197,7 +222,11 @@ openspec-cn update --dry-run
   add     ~/.config/openspec/config.json  (openspec)
 ```
 
-`--dry-run --json` 把同一份计划打印为一个 JSON 文档：
+预览还会显示在你选择切换时可能改动的全局 skills。使用 `--dry-run --force` 可预览强制更新。
+
+**JSON 输出**
+
+`--dry-run --json` 把计划打印为一个 JSON 文档。
 
 ```json
 {
@@ -213,16 +242,57 @@ openspec-cn update --dry-run
 
 | 字段 | 内容 |
 |---|---|
-| `changes[].path` | 相对于项目的路径。项目之外的文件（如全局 skill 或全局配置）会从你的主目录开始以 `~/...` 显示；若同样在主目录之外，则显示为绝对路径。 |
-| `changes[].action` | `add`、`update` 或 `delete`。新内容与旧内容完全相同的文件不会被列出。 |
+| `changes[].path` | 相对于项目的路径。项目之外的文件（例如全局配置）会以 `~/...` 显示，或显示为超出主目录的绝对路径。 |
+| `changes[].action` | `add`、`update` 或 `delete`。新旧内容完全相同的文件不会被列出。 |
 | `changes[].tool` | 文件所属的已配置工具，例如 `claude`。不属于任何单一工具的文件为 `openspec`：`.agents/skills/` 中的共享 skills、全局配置，以及旧版产物清理。 |
-| `notes[]` | `{ code, message }`，表示终端用户会被询问或提醒的某个步骤。`legacy-tool-directories`：交互式运行会先询问的移动；`changes` 将其列为已执行。`legacy-artifacts`：发现了 OpenSpec 旧布局的文件，例如 `openspec-proposal.md` 斜杠命令或 `AGENTS.md` 中的 OpenSpec 标记块。没有 `--force` 时，非交互式 update 不会改动它们，因此 `changes` 也不会；`--dry-run --force` 会列出它们的清理。`edited-skills`：update 将替换你在它安装的 skill 中所做的修改，消息中会点名相关文件。普通刷新时为空的。 |
-| `failures[]` | `{ tool, error }`，对应真实 update 会失败的每个工具，包括它无法完成的写入：本该是文件的位置却是目录、本该是目录的位置却是文件，或文件/文件夹没有写权限。对这些工具，`changes` 停在真实 update 停止的位置；其他工具仍会被规划。仅在写入时才会由磁盘报告的错误（例如磁盘空间不足）无法预知。 |
+| `globalSkills` | 仅当全局 skills 可能改动时出现。见下面的示例。 |
+| `notes[]` | `{ code, message }`，对应提示和警告。普通刷新时为空。 |
+| `failures[]` | `{ tool, error }`，对应 OpenSpec 在写入前能发现的每个问题。其他工具仍会被规划。 |
 | `asks` | 交互式 update 是否会向用户提问。使用 `--force` 时始终为 `false`。不含 CLI 升级提示。 |
 
-用 `asks` 决定如何运行 update。为 `true` 时在终端中运行 update；为 `false` 时非交互式 update 会执行计划中列出的改动。先检查退出码，因为失败的 dry run 也会报告 `asks: false`。
+即使 `asks` 为 `false`，也要检查退出码和 `failures`。
 
-规划开始前的失败（例如没有 OpenSpec 目录）仍然只打印一个 JSON 文档：空计划加上一个 `status` 数组，其中包含 `severity`、`code`（`update_error`）和 `message`。退出码为 1。
+**全局 skill 改动**
+
+这部分计划展示一次可能替换编辑过的全局 skill 的更新。
+
+```json
+{
+  "globalSkills": {
+    "write": "possible",
+    "changes": [
+      {
+        "path": "~/.agents/skills/openspec-propose/SKILL.md",
+        "action": "update",
+        "edit": "edited"
+      }
+    ]
+  }
+}
+```
+
+| `globalSkills` 中的字段 | 内容 |
+|---|---|
+| `write` | 全局改动是自动发生，还是需要做出选择。 |
+| `changes[]` | 每个受影响文件的 `path`、`action` 和 `edit` 状态。 |
+| `toolSelectionPending` | 尚未选择工具时为 `true`。此时只显示共享 skill 文件。 |
+
+| `write` | 含义 |
+|---|---|
+| `definite` | OpenSpec 计划自动执行这些改动。 |
+| `possible` | 这些改动取决于你对提示的回答。 |
+
+| `edit` | 含义 |
+|---|---|
+| `clean` | 未检测到编辑，或该文件是新增的。 |
+| `edited` | 该文件与已知的安装版本不同。 |
+| `unknown` | OpenSpec 无法验证该文件是否被编辑过。 |
+
+使用 `--force` 时，`edited` 和 `unknown` 文件都可能出现在 `definite` 更新中。
+
+**错误**
+
+规划开始前的失败仍然只打印一个 JSON 文档：空计划加上一个 `status` 数组，其中包含 `severity`、`code`（`update_error`）和 `message`。退出码为 1。
 
 **输出**
 
@@ -248,7 +318,7 @@ Tools: Claude Code
 
 触及基于 IDE 的工具（如 Cursor 或 Kiro）的 update 会以 `Restart your IDE to refresh skills.` 结束。
 
-在没有 OpenSpec 的目录中，update 会拒绝执行：
+没有 `openspec/` 目录且没有全局安装时，update 会失败。
 
 ```
 ✖ Error: No OpenSpec directory found. Run 'openspec-cn init' first.
@@ -256,8 +326,14 @@ Tools: Claude Code
 
 **退出码**
 
-- `0`：文件已更新，或一切已是最新。
-- `1`：路径下没有 OpenSpec 目录，或更新失败。
+| 退出码 | 含义 |
+|---|---|
+| `0` | 更新完成、无需更新，或生成了 dry-run 计划。 |
+| `1` | 更新失败，或无法生成 dry-run 计划。 |
+
+如果你拒绝了必需的替换，或 OpenSpec 无法提示你确认，update 会以 `1` 退出。
+
+dry run 可以以 `0` 退出，同时仍在 `failures` 中报告问题。
 
 ## openspec-cn config
 
