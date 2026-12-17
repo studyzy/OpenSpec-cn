@@ -1,0 +1,40 @@
+name: Retry unacquired runners
+
+# GitHub cancels a job that waits about 15 minutes for a runner it cannot
+# place (macOS arm64 capacity, for example) without running a step. Nothing
+# about the code failed, so the only remedy is to run those jobs again.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: Retry jobs a runner never picked up
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Each retry costs another queue wait; stop after the third attempt.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    steps:
+      # Never the code of the run that failed: a pull request may come from a fork.
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+
+      - name: Rerun the jobs that never started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" --paginate --jq '.jobs[]' | jq -s . > jobs.json
+          if node scripts/ci/rerun-unacquired.mjs jobs.json; then
+            gh api -X POST "repos/$REPO/actions/runs/$RUN_ID/rerun-failed-jobs"
+          fi
