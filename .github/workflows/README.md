@@ -20,7 +20,7 @@ GitHub cancels a job it cannot place on a hosted runner after about 15 minutes
 without running a step (macOS arm64 capacity, for example). `ci-retry.yml`
 follows `ci.yml` and reruns the failed jobs when every other failure is a job
 that never started. A job that ran a step and failed is a real result: the run
-is left alone. Each run gets at most three attempts.
+is left alone. Each run gets at most five attempts.
 
 ## How much of CI a change runs
 

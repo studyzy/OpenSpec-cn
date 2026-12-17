@@ -17,8 +17,8 @@ jobs:
     name: Retry jobs a runner never picked up
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    # Each retry costs another queue wait; stop after the third attempt.
-    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 3
+    # Each retry costs another queue wait; stop after the fifth attempt.
+    if: github.event.workflow_run.conclusion == 'failure' && github.event.workflow_run.run_attempt < 5
     steps:
       # Never the code of the run that failed: a pull request may come from a fork.
       - name: Checkout code
