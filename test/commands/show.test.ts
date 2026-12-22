@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -47,7 +48,7 @@ describe('top-level show command', () => {
       expect(stderr).toContain('openspec-cn spec show');
     } finally {
       process.chdir(originalCwd);
-      process.env = originalEnv;
+      replaceProcessEnv(originalEnv);
     }
   });
 
@@ -217,7 +218,7 @@ describe('top-level show command', () => {
       expect(stderr).toContain('scaffolded');
     } finally {
       process.chdir(originalCwd);
-      process.env = originalEnv;
+      replaceProcessEnv(originalEnv);
     }
   });
 

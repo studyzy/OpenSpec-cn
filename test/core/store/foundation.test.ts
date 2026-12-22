@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -39,7 +40,7 @@ describe('store foundation', () => {
   });
 
   afterEach(() => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     fs.rmSync(tempDir, { recursive: true, force: true });
   });
 

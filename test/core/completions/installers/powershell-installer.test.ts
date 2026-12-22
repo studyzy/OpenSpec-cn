@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../../../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { PowerShellInstaller } from '../../../../src/core/completions/installers/powershell-installer.js';
 import { promises as fs } from 'fs';
@@ -31,7 +32,7 @@ describe('PowerShellInstaller', () => {
     Object.defineProperty(process, 'platform', {
       value: originalPlatform,
     });
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
   });
 
   describe('getProfilePath', () => {

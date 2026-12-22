@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -37,7 +38,7 @@ describe('change show (interactive behavior)', () => {
       expect(err.stderr.toString()).toContain('openspec-cn change list');
     } finally {
       process.chdir(originalCwd);
-      process.env = originalEnv;
+      replaceProcessEnv(originalEnv);
     }
   });
 });

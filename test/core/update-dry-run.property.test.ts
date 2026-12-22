@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'fs';
 import os from 'os';
@@ -104,7 +105,7 @@ describe('update --dry-run plans exactly what a real update changes', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
-    process.env = savedEnv;
+    replaceProcessEnv(savedEnv);
     fs.rmSync(root, { recursive: true, force: true });
     for (const dir of outside) fs.rmSync(dir, { recursive: true, force: true });
   });

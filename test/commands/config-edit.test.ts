@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { Command } from 'commander';
 import * as fs from 'node:fs';
@@ -90,7 +91,7 @@ describe('config edit', () => {
   });
 
   afterEach(() => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.exitCode = originalExitCode;
     fs.rmSync(fixture.tempDir, { recursive: true, force: true });
     consoleErrorSpy.mockRestore();

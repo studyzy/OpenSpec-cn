@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -196,10 +197,10 @@ describe('store registry facade', () => {
   it('commits prepared setup against the latest registry state', async () => {
     const originalEnv = { ...process.env };
     const dataHome = path.join(tempDir, 'data-home');
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
-    };
+    });
 
     try {
       const globalDataDir = getGlobalDataDir();
@@ -235,7 +236,7 @@ describe('store registry facade', () => {
       expectSameExistingPath(registry?.stores['other-context'].backend.local_path ?? '', otherRoot);
       expectSameExistingPath(registry?.stores['team-context'].backend.local_path ?? '', preparedRoot);
     } finally {
-      process.env = originalEnv;
+      replaceProcessEnv(originalEnv);
     }
   });
 
@@ -243,10 +244,10 @@ describe('store registry facade', () => {
     const originalEnv = { ...process.env };
     const dataHome = mkdir('blocked-data-home');
     fs.writeFileSync(path.join(dataHome, 'openspec'), 'not a directory\n');
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
-    };
+    });
     const storeRoot = path.join(tempDir, 'team-context');
 
     try {
@@ -260,7 +261,7 @@ describe('store registry facade', () => {
 
       expect(fs.existsSync(storeRoot)).toBe(false);
     } finally {
-      process.env = originalEnv;
+      replaceProcessEnv(originalEnv);
     }
   });
 

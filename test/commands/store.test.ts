@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Command } from 'commander';
 import { execFileSync } from 'node:child_process';
@@ -76,7 +77,7 @@ describe('store command', { timeout: 30_000 }, () => {
   });
 
   afterEach(() => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.chdir(originalCwd);
     (process.stdin as NodeJS.ReadStream & { isTTY?: boolean }).isTTY = originalStdinTTY;
     process.exitCode = originalExitCode;
@@ -187,12 +188,12 @@ describe('store command', { timeout: 30_000 }, () => {
   });
 
   it('runs guided setup when no args are passed in an interactive terminal', async () => {
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
-    };
+    });
     delete process.env.OPEN_SPEC_INTERACTIVE;
     delete process.env.CI;
     process.chdir(tempDir);
@@ -454,12 +455,12 @@ describe('store command', { timeout: 30_000 }, () => {
   });
 
   it('rejects interactive setup paths inside an existing Git repo without prompting through', async () => {
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
-    };
+    });
     delete process.env.OPEN_SPEC_INTERACTIVE;
     delete process.env.CI;
     process.chdir(tempDir);
@@ -499,12 +500,12 @@ describe('store command', { timeout: 30_000 }, () => {
   });
 
   it('does not prompt before setup validation fails', async () => {
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
-    };
+    });
     delete process.env.OPEN_SPEC_INTERACTIVE;
     delete process.env.CI;
     process.chdir(tempDir);
@@ -639,12 +640,12 @@ describe('store command', { timeout: 30_000 }, () => {
   });
 
   it('writes nothing when interactive register conversion is declined', async () => {
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
-    };
+    });
     delete process.env.OPEN_SPEC_INTERACTIVE;
     delete process.env.CI;
     process.chdir(tempDir);

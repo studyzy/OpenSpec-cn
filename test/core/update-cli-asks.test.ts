@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import path from 'path';
 import fs from 'fs/promises';
@@ -81,7 +82,7 @@ describe('openspec update: asks excludes the CLI upgrade prompt', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.exitCode = undefined;
     vi.restoreAllMocks();
     await fs.rm(testDir, { recursive: true, force: true });

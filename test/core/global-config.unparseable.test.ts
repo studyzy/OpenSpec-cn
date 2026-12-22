@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -59,7 +60,7 @@ describe('an unparseable global config', () => {
   afterEach(async () => {
     const { shutdown } = await import('../../src/telemetry/index.js');
     await shutdown();
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.exitCode = originalExitCode;
     vi.restoreAllMocks();
     fs.rmSync(tempDir, { recursive: true, force: true });

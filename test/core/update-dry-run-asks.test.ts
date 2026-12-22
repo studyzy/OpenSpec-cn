@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import path from 'path';
 import fs from 'fs/promises';
@@ -67,7 +68,7 @@ describe('openspec update --dry-run: asks', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     vi.restoreAllMocks();
     await fs.rm(testDir, { recursive: true, force: true });
   });

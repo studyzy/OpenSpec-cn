@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import * as globalSkills from '../../src/core/global-skills.js';
 import * as skillInstaller from '../../src/core/skill-installer.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -168,7 +169,7 @@ describe('UpdateCommand', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     // Restore all mocks after each test
     vi.restoreAllMocks();
 

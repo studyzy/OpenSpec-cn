@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Command } from 'commander';
 import { execFileSync } from 'node:child_process';
@@ -80,7 +81,7 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
   });
 
   afterEach(() => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.chdir(originalCwd);
     (process.stdin as NodeJS.ReadStream & { isTTY?: boolean }).isTTY = originalStdinTTY;
     process.exitCode = originalExitCode;
@@ -107,13 +108,13 @@ describe('store git lifecycle', { timeout: REAL_GIT_TEST_TIMEOUT_MS }, () => {
   }
 
   it('defaults to Git without prompting in interactive setup', async () => {
-    process.env = {
+    replaceProcessEnv({
       ...process.env,
       XDG_DATA_HOME: dataHome,
       XDG_CONFIG_HOME: configHome,
       OPENSPEC_TELEMETRY: '0',
       ...isolatedGitEnv(tempDir),
-    };
+    });
     delete process.env.OPEN_SPEC_INTERACTIVE;
     delete process.env.CI;
     process.chdir(tempDir);

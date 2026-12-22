@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Command } from 'commander';
 import * as fs from 'node:fs';
@@ -157,7 +158,7 @@ describe('schema fork fidelity (PR #1130)', () => {
 
   afterEach(() => {
     process.chdir(originalCwd);
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.exitCode = originalExitCode;
     fs.rmSync(tempDir, { recursive: true, force: true });
     consoleLogSpy.mockRestore();

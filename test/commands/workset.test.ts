@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import * as fs from 'node:fs';
@@ -894,7 +895,7 @@ describe('interactive compose cancellation (in-process)', () => {
     errorSpy.mockRestore();
     logSpy.mockRestore();
     restoreTTY?.();
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.exitCode = originalExitCode;
     cleanupTempPath(tempDir);
   });

@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { promises as fs, readFileSync, lstatSync, readlinkSync } from 'fs';
 import os from 'os';
@@ -57,7 +58,7 @@ describe('OpenSpec 2.0 skills: hardening', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     vi.restoreAllMocks();
     await fs.rm(root, { recursive: true, force: true });
   });

@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -36,7 +37,7 @@ describe('spec show (interactive behavior)', () => {
       expect(err.stderr.toString()).toContain('缺少必需参数 <spec-id>');
     } finally {
       process.chdir(originalCwd);
-      process.env = originalEnv;
+      replaceProcessEnv(originalEnv);
     }
   });
 });

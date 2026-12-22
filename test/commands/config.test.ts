@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Command } from 'commander';
 import * as fs from 'node:fs';
@@ -33,7 +34,7 @@ describe('config command integration', () => {
 
   afterEach(() => {
     // Restore original env
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
 
     // Clean up temp directory
     fs.rmSync(tempDir, { recursive: true, force: true });
@@ -313,7 +314,7 @@ describe('config profile command', () => {
   });
 
   afterEach(() => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     fs.rmSync(tempDir, { recursive: true, force: true });
     vi.resetModules();
   });

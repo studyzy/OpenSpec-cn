@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import path from 'path';
 import os from 'os';
@@ -80,7 +81,7 @@ describe('migration', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     await fsp.rm(projectDir, { recursive: true, force: true });
     await fsp.rm(configHome, { recursive: true, force: true });
   });

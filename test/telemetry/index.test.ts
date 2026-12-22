@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
@@ -38,7 +39,7 @@ describe('telemetry/index', () => {
 
   afterEach(async () => {
     // Restore original env
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
 
     // Clean up temp directory
     try {

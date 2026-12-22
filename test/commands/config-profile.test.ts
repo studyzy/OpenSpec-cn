@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Command } from 'commander';
 import * as fs from 'node:fs';
@@ -158,7 +159,7 @@ describe('config profile interactive flow', () => {
 
   afterEach(() => {
     vi.unstubAllEnvs();
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     process.chdir(originalCwd);
     (process.stdout as NodeJS.WriteStream & { isTTY?: boolean }).isTTY = originalTTY;
     process.exitCode = originalExitCode;

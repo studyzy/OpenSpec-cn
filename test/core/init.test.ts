@@ -1,3 +1,4 @@
+import { replaceProcessEnv } from '../helpers/env.js';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { promises as fs } from 'fs';
 import path from 'path';
@@ -68,7 +69,7 @@ describe('InitCommand', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     await fs.rm(testDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     await fs.rm(configTempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     vi.restoreAllMocks();
@@ -1107,7 +1108,7 @@ describe('InitCommand - profile and detection features', () => {
   });
 
   afterEach(async () => {
-    process.env = originalEnv;
+    replaceProcessEnv(originalEnv);
     await fs.rm(testDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     await fs.rm(configTempDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
     vi.restoreAllMocks();
