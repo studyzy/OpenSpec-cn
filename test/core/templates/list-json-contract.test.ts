@@ -55,13 +55,12 @@ describe('workflow list --json field usage', () => {
   });
 
   it('does not claim explore receives schemas from list output', () => {
-    const bodies = [
+    // 2.4.2 起 explore skill 缩短，只有 slash 命令还逐项列出 list --json 的字段。
+    expect(getOpsxExploreCommandTemplate().content).toContain('它们的名称和任务状态');
+    for (const body of [
       getExploreSkillTemplate().instructions,
       getOpsxExploreCommandTemplate().content,
-    ];
-
-    for (const body of bodies) {
-      expect(body).toContain('它们的名称和任务状态');
+    ]) {
       expect(body).not.toContain('它们的名称、schema 和状态');
     }
   });

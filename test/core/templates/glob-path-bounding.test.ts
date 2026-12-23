@@ -49,9 +49,12 @@ const SURFACES: Array<[label: string, body: string]> = [
   ['continue-change command', getOpsxContinueCommandTemplate().content],
   ['update-change skill', getUpdateChangeSkillTemplate().instructions],
   ['update-change command', getOpsxUpdateCommandTemplate().content],
-  ['explore skill', getExploreSkillTemplate().instructions],
   ['explore command', getOpsxExploreCommandTemplate().content],
 ];
+
+// 2.4.2 起 explore skill 缩短，把创建步骤移进 references/create-change.md，
+// 那里用一句话保留 glob 输出必须落在 changeRoot 内的约束。
+const EXPLORE_REFERENCE = getExploreSkillTemplate().references?.['create-change.md'] ?? '';
 
 /** Where a line tells the agent to write. The bound must come before it. */
 const WRITE = /写入/u;
@@ -208,5 +211,12 @@ describe('glob output paths stay inside changeRoot (#2099)', () => {
     );
     // A delegated writer filling the gap is held to the same checked paths.
     expect(next, label).toContain('仅当它能把每个文件写入其已检查的路径时才调用它');
+  });
+
+  it('explore reference bounds glob outputs inside changeRoot', () => {
+    expect(EXPLORE_REFERENCE).toContain('resolvedOutputPath');
+    expect(EXPLORE_REFERENCE).toContain('当它是 glob 时');
+    expect(EXPLORE_REFERENCE).toContain('验证解析符号链接后它仍位于 `changeRoot` 之内');
+    expect(EXPLORE_REFERENCE).toContain('若不是，停下并告知用户');
   });
 });

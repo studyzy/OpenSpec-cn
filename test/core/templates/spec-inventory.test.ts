@@ -43,6 +43,11 @@ const exploreBodies: Array<[string, string]> = [
   ['explore command', getOpsxExploreCommandTemplate().content],
 ];
 
+// 2.4.2 起 explore skill 缩短：不再逐条重复 store 限定，改用一条覆盖所有
+// 读写命令（含引用文件）的全局规则。
+const isShortExplore = (label: string) => label === 'explore skill';
+const GLOBAL_STORE_RULE = '此后在每条读写 spec 或变更的命令上追加 `--store <id>`';
+
 describe('spec inventory vocabulary (#1689)', () => {
   it('teaches the spec-inventory verb somewhere in the generated surfaces', () => {
     const bodies = [
@@ -68,7 +73,11 @@ describe('spec inventory vocabulary (#1689)', () => {
     // changes, so the two enumerations have to be told apart explicitly.
     for (const [label, body] of exploreBodies) {
       expect(body, label).toContain('openspec-cn list --json');
-      expect(body, label).toContain('而单独的 `openspec-cn list` 永远不会显示它');
+      expect(body, label).toContain(
+        isShortExplore(label)
+          ? '那是*变更*列表 - 进行中的工作。它不包含项目持久稳固的能力'
+          : '而单独的 `openspec-cn list` 永远不会显示它'
+      );
     }
   });
 
@@ -96,6 +105,12 @@ describe('spec inventory vocabulary (#1689)', () => {
     for (const [label, body] of sites) {
       const start = body.indexOf(SPEC_INVENTORY);
       expect(start, label).toBeGreaterThanOrEqual(0);
+
+      if (isShortExplore(label)) {
+        expect(body, label).toContain(GLOBAL_STORE_RULE);
+        expect(body, label).toContain('包括引用文件中的命令');
+        continue;
+      }
 
       // Scoped to the passage that names the command: every explore body
       // already carries the store qualifier in its unrelated capture steps,
@@ -129,6 +144,11 @@ describe('spec inventory vocabulary (#1689)', () => {
         SPEC_READ
       );
 
+      if (isShortExplore(label)) {
+        expect(body, label).toContain(GLOBAL_STORE_RULE);
+        continue;
+      }
+
       // Tie the conditional store qualifier to the read itself. A separate
       // --store mention for the inventory list must not let a local-root read
       // pass this guard.
@@ -150,7 +170,9 @@ describe('spec inventory vocabulary (#1689)', () => {
       const normalized = body.replace(/\s+/g, ' ');
       expect(normalized, label).toContain('这种带过滤的读取只是一份概览。');
       expect(normalized, label).toContain(
-        '在判断哪些内容已被覆盖或应当变更之前，请用 `openspec-cn show "<spec-id>" --type spec`（`--store` 规则同上）完整阅读每个相关 spec，包括其中的场景。'
+        isShortExplore(label)
+          ? '在判断哪些内容已被覆盖或应当变更之前，请用 `openspec-cn show "<spec-id>" --type spec` 完整阅读每个相关 spec，包括其中的场景。'
+          : '在判断哪些内容已被覆盖或应当变更之前，请用 `openspec-cn show "<spec-id>" --type spec`（`--store` 规则同上）完整阅读每个相关 spec，包括其中的场景。'
       );
     }
   });

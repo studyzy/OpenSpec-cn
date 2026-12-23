@@ -47,7 +47,10 @@ const onboardBodies: Array<[string, string]> = [
   ['onboard skill', getOnboardSkillTemplate().instructions],
   ['onboard command', getOpsxOnboardCommandTemplate().content],
 ];
-const creators = [...newBodies, ...proposeBodies, ...ffBodies, ...exploreBodies, ...onboardBodies];
+// 2.4.2 起 explore skill 缩短，创建步骤移进 references/create-change.md，
+// 不再与 slash 命令共用整套生命周期检查点文案。
+const creators = [...newBodies, ...proposeBodies, ...ffBodies, ...onboardBodies];
+const exploreReference = getExploreSkillTemplate().references?.['create-change.md'] ?? '';
 const archiveBodies: Array<[string, string]> = [
   ['archive skill', getArchiveChangeSkillTemplate().instructions],
   ['archive command', getOpsxArchiveCommandTemplate().content],
@@ -134,13 +137,23 @@ describe('Create checkpoints in every built-in creator', () => {
     expect(body).not.toMatch(/^ *openspec-cn lifecycle actions/m);
   });
 
-  it.each(exploreBodies)('%s handles Create only within confirmed new-change capture', (_label, body) => {
+  it.each([exploreBodies[1]])('%s handles Create only within confirmed new-change capture', (_label, body) => {
     const gate = body.indexOf('创建得到确认后');
     const existing = body.indexOf('### 当存在变更时');
     expect(gate).toBeGreaterThan(-1);
     expect(body.indexOf(CREATE_READ)).toBeGreaterThan(gate);
     expect(body.lastIndexOf('lifecycle.completed')).toBeLessThan(existing);
     expect(body.slice(existing)).not.toContain(CREATE_READ);
+  });
+
+  it('explore reference reads lifecycle before scaffolding the change', () => {
+    expect(exploreReference).toContain(CREATE_READ);
+    expect(exploreReference).toContain('`lifecycleError`');
+    expect(exploreReference).toContain('`lifecycle.handling`');
+    expect(exploreReference.indexOf(CREATE_READ)).toBeLessThan(
+      exploreReference.indexOf('openspec-cn new change "<name>"')
+    );
+    expect(exploreReference).toContain('openspec-cn status --change "<name>" --json');
   });
 
   it.each(onboardBodies)('%s handles Create only for the real change and uses the Apply workflow', (_label, body) => {

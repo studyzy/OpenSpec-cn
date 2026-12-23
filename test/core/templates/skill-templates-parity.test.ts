@@ -40,6 +40,7 @@ import {
   getSkillTemplates,
 } from '../../../src/core/shared/skill-generation.js';
 import { STORE_SELECTION_GUIDANCE } from '../../../src/core/templates/workflows/store-selection.js';
+import { EXPLORE_STORE_SELECTION } from '../../../src/core/templates/workflows/explore.js';
 import { parseSchema } from '../../../src/core/artifact-graph/schema.js';
 
 /**
@@ -62,7 +63,7 @@ function specDrivenTitles(): Record<string, string> {
 }
 
 const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
-  getExploreSkillTemplate: 'e48253067a55e947f9ce95414e272adefa88a02fb158e84226c2deaffff33a9c',
+  getExploreSkillTemplate: '0a31521de47772da8334d371118943c7750cdc71c2b2f8a568b18e1542a93ca2',
   getNewChangeSkillTemplate: '359890fd68a128cb67fbbdd3ce84ba7f0011d330064af5483f23699b9f4c2b0f',
   getContinueChangeSkillTemplate: '87af2f62cd8b22d88a1cc7d85904c003ba85064bd5461398fcb29a6e3d77fbbb',
   getApplyChangeSkillTemplate: 'ebd040dcb98e239d25c95c200ea1d9c20c160ec3584b6ede593c83ca0ae559e9',
@@ -90,7 +91,7 @@ const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
 };
 
 const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
-  'openspec-explore': '5f36231572bcffb26fbc45835adeccb29c4f3ec98c3ebd915756ba20b6e06bc6',
+  'openspec-explore': '15364cae5b94b3ecf43880055171f749bdbe0a29bad439abb76cc6f208ff7975',
   'openspec-new-change': '1cfdb5fa0dd73326fc85cdb263183888f4531432eccf8a1d4145fd5cf26b1f69',
   'openspec-continue-change': 'cd497c42f945823066fe22796b684f934493bd561e8a693e8d9356466167932a',
   'openspec-apply-change': '3cf3abb7754683af807665f1812453123aedef4f47dfc78964180100a3f887a5',
@@ -252,9 +253,12 @@ describe('skill templates split parity', () => {
   // check fails if any template's interpolation drifts.
   it('teaches store selection in every deployed skill template', () => {
     // The router only reads, and names `--store` on the commands it runs.
-    for (const { template, dirName } of getSkillTemplates().filter(({ workflowId }) => workflowId !== 'router')) {
+    // Explore states its own shorter store rule.
+    for (const { template, dirName, workflowId } of getSkillTemplates().filter(({ workflowId }) => workflowId !== 'router')) {
       const content = generateSkillContent(template, 'PARITY-BASELINE');
-      expect(content, dirName).toContain(STORE_SELECTION_GUIDANCE);
+      expect(content, dirName).toContain(
+        workflowId === 'explore' ? EXPLORE_STORE_SELECTION : STORE_SELECTION_GUIDANCE
+      );
     }
   });
 
@@ -393,7 +397,8 @@ describe('skill templates split parity', () => {
     ];
 
     for (const [label, content, destination, preservationGuidance] of pathAwareTemplates) {
-      expect(content, label).toContain(capabilityPathDefinition);
+      // 2.4.2 起 explore skill 缩短，不再展开 `<capability-path>` 的定义。
+      if (label !== 'explore skill') expect(content, label).toContain(capabilityPathDefinition);
       expect(content, label).toContain(destination);
       expect(content, label).toContain(preservationGuidance);
       expect(content, label).not.toContain('specs/<capability>/spec.md');
@@ -1244,15 +1249,11 @@ describe('skill templates split parity', () => {
   // explore 捕获表格指明的是 spec-driven 文件；没有这一说明，使用自定义 schema
   // 的代理会提议写入 schema 从未定义的制品（#2084）。
   it('把 explore 捕获表格限定到默认 schema', () => {
-    const variants = [
-      ['explore skill', getExploreSkillTemplate().instructions],
-      ['explore command', getOpsxExploreCommandTemplate().content],
-    ] as const;
-    for (const [variant, text] of variants) {
-      expect(text, variant).toContain(
-        '下表是默认 spec-driven schema 的记录位置。使用其他 schema 时，请把每条洞察记录到 `artifactPaths` 中最适合它的产出物里'
-      );
-    }
+    expect(getOpsxExploreCommandTemplate().content).toContain(
+      '下表是默认 spec-driven schema 的记录位置。使用其他 schema 时，请把每条洞察记录到 `artifactPaths` 中最适合它的产出物里'
+    );
+    // 2.4.2 起 explore skill 缩短，改为一句适用于任意 schema 的规则。
+    expect(getExploreSkillTemplate().instructions).toContain('绝不创建 schema 未定义的制品');
   });
 });
 
