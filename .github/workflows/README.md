@@ -4,7 +4,7 @@
 
 | Event | Workflow | What it does |
 | --- | --- | --- |
-| Pull request | `ci.yml` | Tests on Linux, macOS and Windows, lint, upgrade tests, Nix build |
+| Pull request | `ci.yml` | Tests on Linux and Windows, lint, upgrade tests, Nix build |
 | Pull request | `binaries.yml` | Builds the 8 standalone binaries and tests each on its own OS and CPU |
 | Pull request | `security.yml` | Dependency review and audit |
 | Merge queue | `ci.yml` | Checks for the combined changes, with reuse as described below |

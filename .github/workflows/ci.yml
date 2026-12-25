@@ -84,21 +84,11 @@ jobs:
             label: linux-bash
             node: '22.20.0'
             vitest_workers: 4
-          # macOS and Windows run the suite much slower than Linux, so each is
-          # split across runners. Every shard of the same total must be listed
+          # macOS is intentionally omitted: GitHub-hosted macOS arm64 runners
+          # are often never assigned, failing CI for reasons unrelated to code.
+          # Windows runs the suite much slower than Linux, so it is split
+          # across runners. Every shard of the same total must be listed
           # (test/ci-test-shards.test.ts checks).
-          - os: macos-latest
-            shell: bash
-            label: macos-bash 1/2
-            node: '22.20.0'
-            vitest_workers: 3 # macos-latest runners have 3 vCPUs
-            shard: 1/2
-          - os: macos-latest
-            shell: bash
-            label: macos-bash 2/2
-            node: '22.20.0'
-            vitest_workers: 3
-            shard: 2/2
           - os: windows-latest
             shell: pwsh
             label: windows-pwsh 1/3
