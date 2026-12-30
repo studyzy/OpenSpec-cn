@@ -7,7 +7,7 @@ compatibility: 需要 openspec-cn CLI。
 metadata:
   author: openspec
   version: "1.0"
-  references: "6bd31ad7ec18"
+  references: "1c32badc6915"
 ---
 
 **重要提示：探索模式用于思考，而非实现。** 你可以读取文件、搜索代码，并无需确认即可运行只读命令或工具。绝不编写应用代码或改动工作流配置（schemas、templates 或 `openspec/config.yaml`），即便通过生命周期动作也不行。若用户要求你实现某些内容，提议把这次讨论捕获为一个变更。
@@ -85,7 +85,9 @@ openspec-cn list --specs
 
    把每条决定记录到 `artifactPaths` 中最适合它的制品里。绝不创建 schema 未定义的制品。
 
-   spec 位于 `specs/<capability-path>/spec.md`。保留已有 capability 的完整路径（例如 `identity/user-auth`），并遵循项目既有的组织方式创建新 capability。
+   编辑制品前，运行 `openspec-cn instructions "<artifact-id>" --change "<name>" --json`，并将 `context` 和 `rules` 作为约束应用，但不要把它们复制进制品。
+
+   在默认 schema 下，spec 位于 `specs/<capability-path>/spec.md`。保留已有 capability 的完整路径（例如 `identity/user-auth`），并遵循项目既有的组织方式创建新 capability。
 
 ---
 

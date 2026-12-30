@@ -18,6 +18,7 @@ import {
   getBulkArchiveChangeSkillTemplate,
   getOpsxBulkArchiveCommandTemplate,
 } from '../../../src/core/templates/workflows/bulk-archive-change.js';
+import type { SkillTemplate } from '../../../src/core/templates/types.js';
 
 /** The text of one numbered step, up to the next numbered step or bold section. */
 function step(body: string, n: number): string {
@@ -27,8 +28,22 @@ function step(body: string, n: number): string {
   return body.slice(start, next === -1 ? body.indexOf('\n**', start + 1) : next);
 }
 
+/**
+ * 2.5.0 起缩短的 skill 把条件性步骤放进 references/，正文只留引用点。
+ * 断言时把被引用的文件按引用点插入正文，顺序断言才仍能验证真实执行顺序。
+ */
+function expandReferences(template: SkillTemplate): string {
+  const references = template.references ?? {};
+  return template.instructions.replace(
+    /(?:阅读|读) `(references\/[^`]+\.md)` 并遵循它。/g,
+    (pointer, refPath: string) => `${pointer}\n\n${references[refPath.replace('references/', '')] ?? ''}`
+  );
+}
+
+const proposeSkillTemplate = getOpsxProposeSkillTemplate();
+const proposeLifecycleReference = proposeSkillTemplate.references?.['lifecycle-actions.md'] ?? '';
 const proposeBodies: Array<[string, string]> = [
-  ['propose skill', getOpsxProposeSkillTemplate().instructions],
+  ['propose skill', expandReferences(proposeSkillTemplate)],
   ['propose command', getOpsxProposeCommandTemplate().content],
 ];
 const newBodies: Array<[string, string]> = [
@@ -47,9 +62,10 @@ const onboardBodies: Array<[string, string]> = [
   ['onboard skill', getOnboardSkillTemplate().instructions],
   ['onboard command', getOpsxOnboardCommandTemplate().content],
 ];
-// 2.4.2 起 explore skill 缩短，创建步骤移进 references/create-change.md，
-// 不再与 slash 命令共用整套生命周期检查点文案。
-const creators = [...newBodies, ...proposeBodies, ...ffBodies, ...onboardBodies];
+// 2.4.2 起 explore skill 缩短，创建步骤移进 references/create-change.md；
+// 2.5.0 起 propose skill 同样缩短，创建检查点移进 references/lifecycle-actions.md，
+// 两者都不再与 slash 命令共用整套生命周期检查点文案。
+const creators = [...newBodies, proposeBodies[1], ...ffBodies, ...onboardBodies];
 const exploreReference = getExploreSkillTemplate().references?.['create-change.md'] ?? '';
 const archiveBodies: Array<[string, string]> = [
   ['archive skill', getArchiveChangeSkillTemplate().instructions],
@@ -62,13 +78,26 @@ const bulkBodies: Array<[string, string]> = [
 
 const CREATE_READ = 'openspec-cn instructions create --json';
 
+// 缩短的 skill 用条件式措辞表达"旧 CLI 省略生命周期字段时跳过检查点"。
+const SKIP_CHECKPOINT_PHRASE: Record<string, string> = {
+  'propose skill': '若步骤 2 的响应包含 `lifecycle` 或 `lifecycleError`',
+  'archive skill': '响应还可能包含 `lifecycle`',
+};
+
+// 缩短的 archive / bulk-archive skill 不再复述动作行为来自自身 instructions，
+// 改为在步骤里按 `lifecycle.handling` 处理动作。
+const ACTION_BEHAVIOR_PHRASE: Record<string, string> = {
+  'archive skill': '按照 `lifecycle.handling` 处理它一次',
+  'bulk-archive skill': '按照 `lifecycle.handling` 为每个变更处理它一次',
+};
+
 describe('lifecycle checkpoints never call the lookup command', () => {
   it('takes actions from operation reads only', () => {
     for (const [label, body] of [...proposeBodies, ...newBodies, ...archiveBodies, ...bulkBodies]) {
       expect(body, label).not.toMatch(/```bash\n\s*openspec-cn lifecycle actions/);
       expect(body, label).toContain('绝不取自 `openspec-cn lifecycle actions`');
       expect(body, label).toContain(
-        '某个动作要做什么（包括暂停等待输入）来自它自身的 `instructions`'
+        ACTION_BEHAVIOR_PHRASE[label] ?? '某个动作要做什么（包括暂停等待输入）来自它自身的 `instructions`'
       );
     }
   });
@@ -79,8 +108,10 @@ describe('change.create.before in propose', () => {
     for (const [label, body] of proposeBodies) {
       const s2 = step(body, 2);
       expect(s2, label).toContain(`\`${CREATE_READ}\``);
-      expect(s2, label).toContain('`lifecycle`（`before`、`completed`、`handling`）或 `lifecycleError`');
-      expect(s2, label).toContain('两者都缺失时，跳过生命周期检查点。');
+      expect(body, label).toMatch(/`lifecycle`[^。\n]*或 `lifecycleError`/);
+      expect(body, label).toContain(
+        SKIP_CHECKPOINT_PHRASE[label] ?? '两者都缺失时，跳过生命周期检查点。'
+      );
       expect(s2, label).not.toContain('config.yaml');
     }
   });
@@ -146,6 +177,29 @@ describe('Create checkpoints in every built-in creator', () => {
     expect(body.slice(existing)).not.toContain(CREATE_READ);
   });
 
+  it('propose reference brackets the scaffold with actions from the initial read', () => {
+    const body = proposeSkillTemplate.instructions;
+    const pointer = body.indexOf('在创建变更前阅读 `references/lifecycle-actions.md` 并遵循它。');
+    expect(body.indexOf(CREATE_READ)).toBeGreaterThanOrEqual(0);
+    expect(pointer).toBeGreaterThan(body.indexOf(CREATE_READ));
+    expect(pointer).toBeLessThan(body.indexOf('openspec-cn new change "<name>"'));
+    expect(body.indexOf('openspec-cn status --change "<name>" --json')).toBeGreaterThan(pointer);
+    expect(body).not.toMatch(/^ *openspec-cn lifecycle actions/m);
+    expect(proposeLifecycleReference).toContain('生命周期动作仅取自步骤 2 的读取，绝不取自 `openspec-cn lifecycle actions`');
+    const error = proposeLifecycleReference.indexOf('若响应中存在 `lifecycleError`');
+    const before = proposeLifecycleReference.indexOf('若存在 `lifecycle.before`');
+    const afterScaffold = proposeLifecycleReference.indexOf('运行 `openspec-cn new change` 之后：');
+    const failure = proposeLifecycleReference.indexOf('若 `openspec-cn new change` 失败');
+    const completed = proposeLifecycleReference.indexOf(
+      '在写入任何规划制品之前，按 `lifecycle.handling` 处理上一步响应中的 `lifecycle.completed` 一次'
+    );
+    expect(error).toBeGreaterThan(-1);
+    expect(before).toBeGreaterThan(error);
+    expect(afterScaffold).toBeGreaterThan(before);
+    expect(failure).toBeGreaterThan(afterScaffold);
+    expect(completed).toBeGreaterThan(failure);
+  });
+
   it('explore reference reads lifecycle before scaffolding the change', () => {
     expect(exploreReference).toContain(CREATE_READ);
     expect(exploreReference).toContain('`lifecycleError`');
@@ -181,8 +235,10 @@ describe('change.archive.* in archive', () => {
     for (const [label, body] of archiveBodies) {
       const s1 = step(body, 1);
       expect(s1, label).toContain('openspec-cn instructions archive --change "<name>" --json');
-      expect(s1, label).toContain('`lifecycle`（`before`、`completed`、`handling`）或 `lifecycleError`');
-      expect(s1, label).toContain('较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。');
+      expect(s1, label).toMatch(/`lifecycle`（`before`、`completed`、\s*`handling`）或 `lifecycleError`/);
+      expect(s1, label).toContain(
+        SKIP_CHECKPOINT_PHRASE[label] ?? '较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。'
+      );
       expect(s1, label).toContain('在没有 context、operation guidance 与生命周期动作的情况下继续归档工作流');
     }
   });
@@ -209,7 +265,11 @@ describe('change.archive.* in archive', () => {
       expect(s4.slice(recheck, rules), label).toContain('仅当选择了同步时');
       expect(s4.slice(before), label).toContain('若未选择同步，跳过同步及其验证并继续到步骤 5');
       expect(s4.indexOf('传入上面的 delta spec 分析'), label).toBeGreaterThan(before);
-      expect(s4, label).toContain('配置损坏时归档绝不会到达 `lifecycle.completed`');
+      // 缩短的 skill 用"步骤 4 遇 lifecycleError 即停止、completed 只在步骤 5 移动之后"表达同一保证。
+      expect(s4, label).toContain(
+        '若 `lifecycleError` 存在：报告其 `issues` 和 `fix`，并在同步 specs 或移动变更之前停止。'
+      );
+      expect(step(body, 5), label).toContain('移动之后，若 `lifecycle.completed` 存在');
     }
   });
 
@@ -229,7 +289,7 @@ describe('change.archive.* in bulk-archive', () => {
     for (const [label, body] of bulkBodies) {
       const s2 = step(body, 2);
       expect(body.match(/openspec-cn instructions archive --change/g), label).toHaveLength(1);
-      expect(s2, label).toContain('`lifecycle`（`before`、`completed`、`handling`）或 `lifecycleError`');
+      expect(s2, label).toMatch(/`lifecycle`（`before`、`completed`、\s*`handling`）或 `lifecycleError`/);
       expect(s2, label).toContain('它们适用于批次中的每个变更');
       expect(s2, label).toContain('在没有 context、operation guidance 与生命周期动作的情况下继续批量操作');
     }

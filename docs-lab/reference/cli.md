@@ -1519,13 +1519,24 @@ No project context or operation guidance configured.
   ...
 ```
 
-开头，并继续包含 `outputPath`、`existingOutputPaths`、完整的 `instruction` 和 `template` 字符串、`dependencies`、`unlocks` 和 `root`。`apply` 形式携带 `contextFiles`、`progress`、`tasks`、`taskTrackingConfigured`、`state`（`blocked`、`ready`、`all_done`）和 `instruction`。
+开头，并继续包含 `outputPath`、`existingOutputPaths`、完整的 `instruction` 和 `template` 字符串、`dependencies`、`unlocks` 和 `root`。`apply` 形式携带 `contextFiles`、`progress`、`trackingFiles`、`tasks`（已弃用）、`taskTrackingConfigured`、`state`（`blocked`、`ready`、`all_done`）和 `instruction`。
 
 `create` 不需要变更。它打印项目上下文，带 `--json` 时返回 `context`（若有）、`root` 和下面的 lifecycle 字段。没有 OpenSpec 根目录时它以 1 退出，JSON 带有 `"root": null` 和一条 `status` 诊断。
 
+`trackingFiles` 列出存放该变更任务的每个文件的绝对路径。在这些文件中读取并勾选任务，计数取自 `progress`（`total`、`complete`、`remaining`）。当 schema 不追踪任务或尚不存在被追踪文件时，该列表为空。
+
+```json
+"progress": { "total": 3, "complete": 1, "remaining": 2 },
+"trackingFiles": [
+  "/Users/you/projects/my-app/openspec/changes/add-rate-limit/tasks.md"
+]
+```
+
+`tasks` 已弃用。它会保留到下一个主版本（[#2487](https://github.com/Fission-AI/OpenSpec/issues/2487)）；请改用 `trackingFiles` 和 `progress`。
+
 每条 `tasks` 条目带有 `id`、`description`、`done`、`sourcePath` 和 `line`。`sourcePath` 是提供该任务的被追踪文件的绝对路径。`line` 是该任务复选框在文件中从 1 开始的行号。`description` 是任务的完整文本：换行到多行的任务会返回为一行，末尾的 `\` 换行符会被移除。
 
-`taskTrackingConfigured` 始终是布尔值：当 schema 设置了非空的 [`apply.tracks`](schemas/schema-yaml.md#tracks) 时为 `true`（即使没有文件匹配），否则为 `false`。若某个匹配的追踪文件无法读取，`unavailableTrackingFiles` 会包含其绝对 `path` 和错误 `reason`。当所有匹配的文件都可读取时，省略该字段。可读取的文件仍会贡献到 `tasks` 和 `progress`，但在每个匹配的文件都被读取之前，`state` 不能为 `all_done`。
+`taskTrackingConfigured` 始终是布尔值：当 schema 设置了非空的 [`apply.tracks`](schemas/schema-yaml.md#tracks) 时为 `true`（即使没有文件匹配），否则为 `false`。若某个匹配的追踪文件无法读取，`unavailableTrackingFiles` 会包含其绝对 `path` 和错误 `reason`，该文件仍会列在 `trackingFiles` 中。当所有匹配的文件都可读取时，省略该字段。可读取的文件仍会贡献到 `tasks` 和 `progress`，但在每个匹配的文件都被读取之前，`state` 不能为 `all_done`。
 
 **退出码**
 

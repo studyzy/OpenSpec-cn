@@ -40,4 +40,27 @@ describe('explore templates', () => {
 
     expect(offenders, 'fenced examples must be pure ASCII').toEqual([]);
   });
+
+  // The golden hashes only show that this text changed, not that a safeguard
+  // was lost. Shortening the skill in #2454 dropped these.
+  it('keeps the safeguards for creating a change', () => {
+    const createChange = skill.references!['create-change.md'];
+
+    expect(createChange).toContain('运行 `openspec-cn new change "<name>"`。若失败，报告错误并停止。');
+    expect(createChange).toContain('任何重试之前，先核对该动作已经完成了什么。');
+    expect(createChange).toContain('将 `context` 和 `rules` 作为约束应用，但不要把它们复制进制品。');
+  });
+
+  // `openspec status` does not return a linked preset's context and rules.
+  it('applies context and rules when it edits an existing change', () => {
+    expect(skill.instructions).toContain(
+      '编辑制品前，运行 `openspec-cn instructions "<artifact-id>" --change "<name>" --json`，并将 `context` 和 `rules` 作为约束应用，但不要把它们复制进制品。'
+    );
+  });
+
+  it('limits the specs/ path to the default schema', () => {
+    expect(skill.instructions).toContain(
+      '在默认 schema 下，spec 位于 `specs/<capability-path>/spec.md`。'
+    );
+  });
 });

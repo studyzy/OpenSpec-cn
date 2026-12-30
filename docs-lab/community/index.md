@@ -24,6 +24,7 @@
 | [code-migration](https://github.com/ryukirin/openspec-code-migration/tree/main/skills/migration-setup/schema/code-migration) | 在保留既有行为的前提下，帮助把遗留系统迁移到新的语言或技术栈。 |
 | [specwright](https://github.com/sh1ny/specwright/tree/main/schemas/specwright) | 按变更的复杂度调整设计与评审的深度，并把测试映射到需求。 |
 | [ks-gated](https://github.com/MiLoe255/ks-kompass/tree/main/schemas/ks-gated) | 要求在任务前按关键程度与 AI 委派级别对每个变更分级，并让 Agent 在实现前请人确认。 |
+| [spec-driven-with-beads](https://github.com/mehmood-baryalai/openspec-schemas/tree/main/openspec/schemas/spec-driven-with-beads) | 用 Beads（`bd`）追踪任务并按依赖顺序推进，在变更关闭前检查 spec 场景，并为后续会话保存经验。 |
 
 ## 社区项目
 

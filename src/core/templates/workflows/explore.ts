@@ -56,9 +56,9 @@ const EXPLORE_CREATE_CHANGE = `# 创建新变更
 
 创建该变更，以及用户请求或接受的制品。
 
-1. 运行 \`openspec-cn instructions create --json\`。若返回 \`lifecycleError\`，报告其 \`issues\` 与 \`fix\`，并在创建任何文件前停下。若返回 \`lifecycle\`，按 \`lifecycle.handling\` 执行下一步前后的动作。若某个动作失败，保留该变更并报告发生的情况。
-2. 运行 \`openspec-cn new change "<name>"\`。
-3. 按依赖顺序，对每个请求的制品运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`，并遵循其 \`instruction\` 与 \`template\`。写入 \`resolvedOutputPath\`。当它是 glob 时，在 \`changeRoot\` 内选定一个具体路径，并验证解析符号链接后它仍位于 \`changeRoot\` 之内；若不是，停下并告知用户。
+1. 运行 \`openspec-cn instructions create --json\`。若返回 \`lifecycleError\`，报告其 \`issues\` 与 \`fix\`，并在创建任何文件前停下。若返回 \`lifecycle\`，按 \`lifecycle.handling\` 执行下一步前后的动作。若某个动作失败，保留该变更并报告发生的情况。任何重试之前，先核对该动作已经完成了什么。
+2. 运行 \`openspec-cn new change "<name>"\`。若失败，报告错误并停止。
+3. 按依赖顺序，对每个请求的制品运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`，并遵循其 \`instruction\` 与 \`template\`。将 \`context\` 和 \`rules\` 作为约束应用，但不要把它们复制进制品。写入 \`resolvedOutputPath\`。当它是 glob 时，在 \`changeRoot\` 内选定一个具体路径，并验证解析符号链接后它仍位于 \`changeRoot\` 之内；若不是，停下并告知用户。
 
 当某制品自身的 \`instruction\` 声明此变更不需要它时跳过，并告知用户。仅因被跳过的制品而 \`blocked\` 的制品仍可写入。若请求的制品被用户未请求的前置制品阻塞，解释该依赖并在创建之前询问。
 
@@ -162,7 +162,9 @@ openspec-cn list --specs
 
    把每条决定记录到 \`artifactPaths\` 中最适合它的制品里。绝不创建 schema 未定义的制品。
 
-   spec 位于 \`specs/<capability-path>/spec.md\`。保留已有 capability 的完整路径（例如 \`identity/user-auth\`），并遵循项目既有的组织方式创建新 capability。
+   编辑制品前，运行 \`openspec-cn instructions "<artifact-id>" --change "<name>" --json\`，并将 \`context\` 和 \`rules\` 作为约束应用，但不要把它们复制进制品。
+
+   在默认 schema 下，spec 位于 \`specs/<capability-path>/spec.md\`。保留已有 capability 的完整路径（例如 \`identity/user-auth\`），并遵循项目既有的组织方式创建新 capability。
 
 ---
 

@@ -63,46 +63,46 @@ function specDrivenTitles(): Record<string, string> {
 }
 
 const EXPECTED_FUNCTION_HASHES: Record<string, string> = {
-  getExploreSkillTemplate: '0a31521de47772da8334d371118943c7750cdc71c2b2f8a568b18e1542a93ca2',
+  getExploreSkillTemplate: '122c4e85ca57e232237295ea5c117c3b7d4e78e5374d48cc4ab77c218df0f63c',
   getNewChangeSkillTemplate: '359890fd68a128cb67fbbdd3ce84ba7f0011d330064af5483f23699b9f4c2b0f',
   getContinueChangeSkillTemplate: '87af2f62cd8b22d88a1cc7d85904c003ba85064bd5461398fcb29a6e3d77fbbb',
-  getApplyChangeSkillTemplate: 'ebd040dcb98e239d25c95c200ea1d9c20c160ec3584b6ede593c83ca0ae559e9',
+  getApplyChangeSkillTemplate: 'ea3f0d75870ea65d97b3cd724b2892ecdbd59def93ba82bc0b853eec66ac22e0',
   getFfChangeSkillTemplate: 'b5df1d874903dfab09f85bf73ddc0ecb2a68176e4a1a8ce387e1fc0104bebc7e',
-  getSyncSpecsSkillTemplate: 'bb50689130172dc3821616695d9ff6acb73717662377ec5891f4797cde99c01f',
+  getSyncSpecsSkillTemplate: 'bc9ffd6b152c1449a85753ad7cc3b34b866e030d164a64718218e4585ae8186e',
   getOnboardSkillTemplate: 'aa4d6c82196d7bae709659b23c8ba1316600a361291a10cc8afc834eb0db46d4',
   getOpsxExploreCommandTemplate: '302cc92c2c3e0f13bc9f69519a8f52042817d98eadee42b33d4edfa3a3b9cd9a',
   getOpsxNewCommandTemplate: '7e924a0c9ca68d7e5faa23adfca5406bc32ed8d4d77460ce06c6d9dea9d45557',
   getOpsxContinueCommandTemplate: 'e7a5582150dafc66570275c1e81323551ead0120e54688997a1cdf20a8ea4535',
-  getOpsxApplyCommandTemplate: '47b628b8036463d4e9705c792b4b19b6c804f6c3b242528b8e04f36fe292186d',
+  getOpsxApplyCommandTemplate: 'c1e729907dd925738681af70402288f8559c3244f59216322ef1885e7366df00',
   getOpsxFfCommandTemplate: '20ab01834a18d1fc611c4e652ddf5805e9ebdf94cf4453c05b3e5b7acd17e4bd',
-  getArchiveChangeSkillTemplate: '923b89bb3e946eac2d667958e5a2db1004648a60980b66b29ab1019a876b97ab',
-  getBulkArchiveChangeSkillTemplate: '430749d854de1e8bb144a0e78d7b2e14cdc848eb4dd4672328dbdf127bd8ffed',
+  getArchiveChangeSkillTemplate: 'e61c1dfc68a95cc19015f6a27408bd67ca4f17c380531f97f18ba906154c51a4',
+  getBulkArchiveChangeSkillTemplate: '8e491cbe415b7a1f18264af8631a93ed21d1d8f8226094459af23d09bb4b2d0b',
   getOpsxSyncCommandTemplate: '7cee0387cbb4e3ceafd943172a0bfdc6155f3fbf5aec346b624a8f9798c5b00b',
-  getVerifyChangeSkillTemplate: 'f4931b3b79468cafe87b885ed847ee462a4bf775960cbd85f6794ec4b2cbebf3',
+  getVerifyChangeSkillTemplate: '31534e4425a3aec6cc2afbcdead13565e272c2ec3e8ba475e588ec94def291c6',
   getOpsxArchiveCommandTemplate: '2e1cc885cb1b2b581a8896c9b28c1fde0f5c7b966dc14b01ad7fdf7d9fd28556',
   getOpsxOnboardCommandTemplate: 'edd6e1707fed5ec41e813d7216e6e9966e179cc0bd3a8da79130e4f92679fc01',
   getOpsxBulkArchiveCommandTemplate: '3493cae7f717e688402d5483581290a7eae88d33c48cf6de6c5077c5dadb4e06',
   getOpsxVerifyCommandTemplate: '4464b7480d901f311eb15fce4e68659d999f436ab686024dc20cfe7a5c3c6afc',
-  getOpsxProposeSkillTemplate: '734d547c3d05491af998fee10b12ca91c10574b283db3309dab2cff626568e5d',
-  getOpsxProposeCommandTemplate: '8fde9760a0ec69321f72b564d7fd48850880d194b7a10f069666cb3e63abbe71',
+  getOpsxProposeSkillTemplate: 'a22ac439a65e0e0c1c0c3de38e8c06309d8da2f5fdb82268002f18a2ea5f2c86',
+  getOpsxProposeCommandTemplate: 'e902ab0d3597b2c89279d3eb3cce1587979554f75606dc91f3dcfeed759564ab',
   getFeedbackSkillTemplate: '4d3252e3a359d4769bf36166ac6f486e92d7797e922bf9707808f6437ab022ef',
-  getUpdateChangeSkillTemplate: '47d6f08130c163c024d2d4e42e8986a5ee2195c0abce09197bf370f460535859',
+  getUpdateChangeSkillTemplate: '1d4815fc1c71f87dcf3c71bd44589d75c58703ee0adc6bd8ea0f29990cd0b2b8',
   getOpsxUpdateCommandTemplate: '6fc87e19ffe9bd72d8c510768706fd8a6e2991148d9a9b74f9992b6f43ea809a',
 };
 
 const EXPECTED_GENERATED_SKILL_CONTENT_HASHES: Record<string, string> = {
-  'openspec-explore': '15364cae5b94b3ecf43880055171f749bdbe0a29bad439abb76cc6f208ff7975',
+  'openspec-explore': '7a6b0bf35d4b792488912d7b52c3cc711a12356d37430020bb4d58148113918d',
   'openspec-new-change': '1cfdb5fa0dd73326fc85cdb263183888f4531432eccf8a1d4145fd5cf26b1f69',
   'openspec-continue-change': 'cd497c42f945823066fe22796b684f934493bd561e8a693e8d9356466167932a',
-  'openspec-apply-change': '3cf3abb7754683af807665f1812453123aedef4f47dfc78964180100a3f887a5',
+  'openspec-apply-change': '723c4c0133a5aed81f08f144c95eb0ba8140454638a4ed493745f4d515285c00',
   'openspec-ff-change': '050e9c192a5da4e2489913c13988dc183dfb1e3cc73045f6a08f1e49025b9dbc',
-  'openspec-sync-specs': 'cc0566396142b115d021746ea2119cf38a3ae2222847c806571e18de26ce7696',
-  'openspec-archive-change': 'ba474b0a8307d8cb98acdc19f8299b685bd9845338e0adfa92c3bed56e0ad953',
-  'openspec-bulk-archive-change': 'a3112b4c0f512deea799eb254013dc1db04cedf7315e557fe21c033048eeaa30',
-  'openspec-verify-change': '5e8033da59a605648fdb531ff9c82966c1692018b459d1497f432db2872f2250',
+  'openspec-sync-specs': '76493407b0f4bd52b79b38c8007a54293c798cabe47c6ad177f6a426e4e4a134',
+  'openspec-archive-change': '2ff319bcdc90c463b485ee3ac9dd90ca4dcf04716eac21725888e431ebd6ced7',
+  'openspec-bulk-archive-change': '26142cc2416a9036cd7b01e20b4dcc825f2ec81cb49faf6d03d4a6d7ede9262b',
+  'openspec-verify-change': '97fc471d8fa86c9cd7593f6b108f3b9d5370a2e78abd44d38903974440f84848',
   'openspec-onboard': '19ec4c7a1a0657a9e791c1ff02dd2b640af048a480186ad2fb51f7852744225c',
-  'openspec-propose': '4e27bcee4af2ebac212695878dbf0e5c3e0588cda69551e5e73785d8c16dea77',
-  'openspec-update-change': '33ee922deeef2a44a141d02a40f72fea924c9dd8dffb3014aca3782aa175d626',
+  'openspec-propose': 'd6dab22f2a03b8157beef8af3ce78d1af9ec4963dc1e6e5c0dd8cabaf79764f5',
+  'openspec-update-change': 'd7218cea1004d09ced48bc0b85e3e3d8518f4d42317b8716188020440c0fd9f8',
   'openspec': '613cc278c0174796de5c82fe0090cf6aecbc0cff5a56abc4d7e1797a4d3f01ad',
 };
 
@@ -142,6 +142,23 @@ function stableStringify(value: unknown): string {
 
 function hash(value: string): string {
   return createHash('sha256').update(value).digest('hex');
+}
+
+/** 2.5.0 把条件性步骤移进 skill 的 references/；断言整条工作流时要连 references 一起读。 */
+function generatedSkillCorpus(template: SkillTemplate): string {
+  return [
+    generateSkillContent(template, 'PARITY-BASELINE'),
+    ...Object.values(template.references ?? {}),
+  ].join('\n');
+}
+
+function skillInstructionsCorpus(template: SkillTemplate): string {
+  return [template.instructions, ...Object.values(template.references ?? {})].join('\n');
+}
+
+/** 同一行为在缩短后的 skill 与完整 command 上用不同中文措辞表达。 */
+function expectSurfacePhrase(content: string, label: string, command: string, skill: string): void {
+  expect(content, label).toContain(label.endsWith('skill') ? skill : command);
 }
 
 describe('skill templates split parity', () => {
@@ -253,11 +270,11 @@ describe('skill templates split parity', () => {
   // check fails if any template's interpolation drifts.
   it('teaches store selection in every deployed skill template', () => {
     // The router only reads, and names `--store` on the commands it runs.
-    // Explore states its own shorter store rule.
+    // Explore states its own shorter store rule, and the propose, update, sync, archive, verify and bulk-archive skills use the same one.
     for (const { template, dirName, workflowId } of getSkillTemplates().filter(({ workflowId }) => workflowId !== 'router')) {
       const content = generateSkillContent(template, 'PARITY-BASELINE');
       expect(content, dirName).toContain(
-        workflowId === 'explore' ? EXPLORE_STORE_SELECTION : STORE_SELECTION_GUIDANCE
+        ['explore', 'propose', 'update', 'sync', 'archive', 'verify', 'bulk-archive'].includes(workflowId) ? EXPLORE_STORE_SELECTION : STORE_SELECTION_GUIDANCE
       );
     }
   });
@@ -325,8 +342,9 @@ describe('skill templates split parity', () => {
       [
         'propose skill',
         generateSkillContent(getOpsxProposeSkillTemplate(), 'PARITY-BASELINE'),
-        'specs/<capability-path>/spec.md',
-        '保留其完整路径',
+        // 2.5.0 起 propose skill 缩短：完整路径交给 CLI 的 artifactPaths 决定。
+        '使用 JSON 中的 `planningHome`、`changeRoot`、`artifactPaths` 和 `actionContext`，而非假设仓库本地路径。',
+        '若 `resolvedOutputPath` 是 glob，遵循 `instruction` 在 `changeRoot` 内选择与 glob 匹配的具体路径',
       ],
       [
         'propose command',
@@ -397,12 +415,18 @@ describe('skill templates split parity', () => {
     ];
 
     for (const [label, content, destination, preservationGuidance] of pathAwareTemplates) {
-      // 2.4.2 起 explore skill 缩短，不再展开 `<capability-path>` 的定义。
-      if (label !== 'explore skill') expect(content, label).toContain(capabilityPathDefinition);
+      // 2.4.2 起 explore skill 缩短；2.5.0 起 propose skill 也不再展开
+      // `<capability-path>` 的定义，改为让 CLI 的指令与路径决定完整路径。
+      if (label !== 'explore skill' && label !== 'propose skill') expect(content, label).toContain(capabilityPathDefinition);
       expect(content, label).toContain(destination);
       expect(content, label).toContain(preservationGuidance);
       expect(content, label).not.toContain('specs/<capability>/spec.md');
     }
+
+    // propose skill 仍要求读已有 specs、且绝不硬编码展平后的 capability 路径。
+    const proposeSkill = generateSkillContent(getOpsxProposeSkillTemplate(), 'PARITY-BASELINE');
+    expect(proposeSkill).toContain('**起草 proposal 前先阅读已有 specs。**');
+    expect(proposeSkill).not.toContain('`<capability-path>` 是相对于 `specs/` 的 spec 目录');
 
     const onboardVariants: Array<[string, string]> = [
       [
@@ -422,15 +446,15 @@ describe('skill templates split parity', () => {
     const bulkArchiveVariants: Array<[string, string]> = [
       [
         'bulk archive skill',
-        generateSkillContent(getBulkArchiveChangeSkillTemplate(), 'PARITY-BASELINE'),
+        generatedSkillCorpus(getBulkArchiveChangeSkillTemplate()),
       ],
       ['bulk archive command', getOpsxBulkArchiveCommandTemplate().content],
     ];
 
     for (const [label, content] of bulkArchiveVariants) {
-      expect(content, label).toContain(
-        '构建一个以 `<capability-path>`（相对于 `specs/` 的确切路径）为键的映射'
-      );
+      expectSurfacePhrase(content, label,
+        '构建一个以 `<capability-path>`（相对于 `specs/` 的确切路径）为键的映射',
+        '构建一个以 `<capability-path>` 为键的映射：');
       expect(content, label).toContain(
         'billing/user-auth  -> [change-c]            <- 正常（完整路径不同）'
       );
@@ -554,7 +578,7 @@ describe('skill templates split parity', () => {
   });
 
   it('gates the archive on a completed spec sync (#1393)', () => {
-    const generatedSkill = generateSkillContent(getArchiveChangeSkillTemplate(), 'PARITY-BASELINE');
+    const generatedSkill = generatedSkillCorpus(getArchiveChangeSkillTemplate());
     const commandContent = getOpsxArchiveCommandTemplate().content;
 
     // The single archive skill references openspec-sync-specs; opsx command references /opsx:sync.
@@ -568,7 +592,8 @@ describe('skill templates split parity', () => {
 
     for (const [variant, content] of variants) {
       expect(content, variant).toContain('不要把它委托给后台任务');
-      expect(content, variant).toContain('绝不在 spec 同步仍在进行时归档');
+      expectSurfacePhrase(content, variant, '绝不在 spec 同步仍在进行时归档',
+        '步骤 5 会把 `changeRoot` 从一个仍在读取它的同步下方移走，导致变更已归档而主 specs 从未更新');
 
       expect(content, variant).toContain('若同步报告任何停止或受阻条件，视为同步失败');
       expect(content, variant).toContain('不要执行同步后的内容比较');
@@ -586,13 +611,21 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain('<planningHome.root>/openspec/specs/<capability-path>/spec.md');
 
       // Semantic main-spec structure contract.
-      expect(content, variant).toContain('新主 spec 以 `# <capability> Specification` 标题开头。已有主 spec 的标题保持原样。');
-      expect(content, variant).not.toContain('必须以 `# <capability> Specification` 标题开头');
-      expect(content, variant).toContain('对既有主 spec，完整保留其已有的 `## Purpose` 章节，不做任何改动。');
-      expect(content, variant).toContain('对新主 spec，逐字复制 delta 的 `## Purpose`。');
-      expect(content, variant).toContain('若没有可用的 `## Purpose`，沿用现有的 TBD Purpose 行为和警告。');
-      expect(content, variant).toContain('同步写入或修改的需求块使用 `### Requirement:` 标题');
-      expect(content, variant).toContain('delta 未提及的内容保持原样。');
+      if (variant === 'opsx command') {
+        expect(content, variant).toContain('新主 spec 以 `# <capability> Specification` 标题开头。已有主 spec 的标题保持原样。');
+        expect(content, variant).not.toContain('必须以 `# <capability> Specification` 标题开头');
+        expect(content, variant).toContain('对既有主 spec，完整保留其已有的 `## Purpose` 章节，不做任何改动。');
+        expect(content, variant).toContain('对新主 spec，逐字复制 delta 的 `## Purpose`。');
+        expect(content, variant).toContain('若没有可用的 `## Purpose`，沿用现有的 TBD Purpose 行为和警告。');
+        expect(content, variant).toContain('同步写入或修改的需求块使用 `### Requirement:` 标题');
+        expect(content, variant).toContain('delta 未提及的内容保持原样。');
+      } else {
+        // 缩短后的 skill 把结构契约交给内联同步流程与它的保障措施。
+        expect(content, variant).toContain('若因未安装同步 skill 而需内联合并，请保留其保障措施');
+        expect(content, variant).toContain('合并后，用相同的已选根目录标志运行 `openspec-cn validate --specs`');
+        expect(content, variant).toContain('传入上面的 delta spec 分析和已获取的 specs 规则快照');
+        expect(content, variant).toContain('仅将返回的 `rules` 应用于此合并生成的主 spec 的内容和形式');
+      }
 
       // Every canonical delta header must be rejected.
       const deltaHeaders = [
@@ -602,10 +635,19 @@ describe('skill templates split parity', () => {
           '## RENAMED Requirements',
       ];
 
-      expect(content, variant).toContain('验证主 spec 中不再残留 delta 风格的章节标题（`## ADDED Requirements`、`## MODIFIED Requirements`、`## REMOVED Requirements`、`## RENAMED Requirements`）');
+      expectSurfacePhrase(content, variant,
+        '验证主 spec 中不再残留 delta 风格的章节标题（`## ADDED Requirements`、`## MODIFIED Requirements`、`## REMOVED Requirements`、`## RENAMED Requirements`）',
+        '主 spec 是同步的*输出*，而非输入');
 
-      for (const header of deltaHeaders) {
+      if (variant === 'opsx command') {
+        for (const header of deltaHeaders) {
           expect(content, variant).toContain(header);
+        }
+      } else {
+        // skill 委托给同步工作流，其格式参考把四类标题一并列为禁止项。
+        expect(skillInstructionsCorpus(getSyncSpecsSkillTemplate()), variant).toContain(
+          '绝不能包含增量操作标题（`## ADDED/MODIFIED/REMOVED/RENAMED Requirements`）'
+        );
       }
     }
   });
@@ -618,17 +660,22 @@ describe('skill templates split parity', () => {
     // nothing, read as "already synced", and the change archived with the spec
     // never written. Assertions are scoped to the sync-assessment step so they
     // cannot pass on unrelated text elsewhere in the body.
-    const archiveVariants: Array<[string, string]> = [
-      ['archive skill', generateSkillContent(getArchiveChangeSkillTemplate(), 'PARITY-BASELINE')],
-      ['archive opsx command', getOpsxArchiveCommandTemplate().content],
+    // 条件性规则已移入 references/missing-main-spec.md，仍属于评估步骤。
+    const archiveVariants: Array<[string, string, string]> = [
+      [
+        'archive skill',
+        generateSkillContent(getArchiveChangeSkillTemplate(), 'PARITY-BASELINE'),
+        getArchiveChangeSkillTemplate().references?.['missing-main-spec.md'] ?? '',
+      ],
+      ['archive opsx command', getOpsxArchiveCommandTemplate().content, ''],
     ];
 
-    for (const [variant, content] of archiveVariants) {
+    for (const [variant, content, missingMainSpecReference] of archiveVariants) {
       const start = content.indexOf('**评估 delta spec 同步状态**');
       const end = content.indexOf('**执行归档**');
       expect(start, variant).toBeGreaterThan(-1);
       expect(end, variant).toBeGreaterThan(start);
-      const assessStep = content.slice(start, end);
+      const assessStep = content.slice(start, end) + missingMainSpecReference;
 
       expect(assessStep, variant).toContain(
         '主 spec 缺失**并不自动**意味着"已同步"'
@@ -691,14 +738,21 @@ describe('skill templates split parity', () => {
   });
 
   it('preserves explicit archive-without-sync when a missing target blocks sync', () => {
-    for (const content of [
-      getArchiveChangeSkillTemplate().instructions,
-      getOpsxArchiveCommandTemplate().content,
-    ]) {
+    const archiveTemplate = getArchiveChangeSkillTemplate();
+    const variants: Array<[string, string, string]> = [
+      [
+        'archive skill',
+        archiveTemplate.instructions,
+        archiveTemplate.references?.['missing-main-spec.md'] ?? '',
+      ],
+      ['archive opsx command', getOpsxArchiveCommandTemplate().content, '']
+    ];
+    for (const [variant, content, missingMainSpecReference] of variants) {
       const assessment = content.slice(
         content.indexOf('**若存在 delta specs：**'),
-        content.indexOf('在所选同步写入任何主 spec 之前')
-      );
+        content.indexOf('**仅当选择了同步时**')
+      ) + missingMainSpecReference;
+      expect(assessment.length, variant).toBeGreaterThan(0);
       expect(assessment).not.toContain('stop instead of prompting to sync');
       expect(assessment).toContain('将该能力标记为同步受阻');
       expect(assessment).toContain('继续评估其余能力');
@@ -714,21 +768,27 @@ describe('skill templates split parity', () => {
   });
 
   it('recognizes explicitly retired missing specs without blocking archive verification', () => {
-    for (const content of [
-      getArchiveChangeSkillTemplate().instructions,
-      getOpsxArchiveCommandTemplate().content,
-    ]) {
+    const archiveTemplate = getArchiveChangeSkillTemplate();
+    const variants: Array<[string, string, string]> = [
+      [
+        'archive skill',
+        archiveTemplate.instructions,
+        archiveTemplate.references?.['missing-main-spec.md'] ?? '',
+      ],
+      ['archive opsx command', getOpsxArchiveCommandTemplate().content, '']
+    ];
+    for (const [variant, content, missingMainSpecReference] of variants) {
       const assessment = content.slice(
         content.indexOf('**若存在 delta specs：**'),
         content.indexOf('**提示选项：**')
-      );
+      ) + missingMainSpecReference;
       const retirement = assessment.indexOf('否则，若 delta 仅含 REMOVED 需求');
-      expect(retirement).toBeGreaterThan(-1);
-      expect(retirement).toBeLessThan(assessment.indexOf('否则，若 delta 没有 ADDED 需求'));
-      expect(assessment).toContain('`retire_capabilities: true`');
-      expect(assessment).toContain('计为已同步');
-      expect(assessment).toContain('不要重新创建主 spec');
-      expect(content).toContain('包括显式退役的、主 spec 缺失的情况');
+      expect(retirement, variant).toBeGreaterThan(-1);
+      expect(retirement, variant).toBeLessThan(assessment.indexOf('否则，若 delta 没有 ADDED 需求'));
+      expect(assessment, variant).toContain('`retire_capabilities: true`');
+      expect(assessment, variant).toContain('计为已同步');
+      expect(assessment, variant).toContain('不要重新创建主 spec');
+      expect(content, variant).toContain('包括显式退役的、主 spec 缺失的情况');
     }
 
     for (const content of [
@@ -747,7 +807,7 @@ describe('skill templates split parity', () => {
   });
 
   it('gates bulk archive on inline synchronous spec sync and verification before moving change root', () => {
-    const generatedSkill = generateSkillContent(getBulkArchiveChangeSkillTemplate(), 'PARITY-BASELINE');
+    const generatedSkill = generatedSkillCorpus(getBulkArchiveChangeSkillTemplate());
     const commandContent = getOpsxBulkArchiveCommandTemplate().content;
 
     // The bulk archive skill references openspec-sync-specs; opsx command references /opsx:sync.
@@ -761,7 +821,8 @@ describe('skill templates split parity', () => {
 
     for (const [variant, content] of variants) {
       expect(content, variant).toContain('不要委托给后台任务');
-      expect(content, variant).toContain('绝不在 spec 同步仍在进行时归档某个变更');
+      expectSurfacePhrase(content, variant, '绝不在 spec 同步仍在进行时归档某个变更',
+        '步骤 8c 会把 `changeRoot` 从一个仍在读取它的同步下方移走');
       expect(content, variant).toContain('在移动 changeRoot 之前验证包含的增量 spec');
 
       // Verification must follow delta semantics.
@@ -782,7 +843,7 @@ describe('skill templates split parity', () => {
     const variants: Array<[string, string]> = [
       [
         'bulk skill',
-        generateSkillContent(getBulkArchiveChangeSkillTemplate(), 'PARITY-BASELINE'),
+        generatedSkillCorpus(getBulkArchiveChangeSkillTemplate()),
       ],
       ['bulk opsx command', getOpsxBulkArchiveCommandTemplate().content],
     ];
@@ -803,13 +864,11 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain(
         '仅针对 `includedDeltas` 中的增量 spec'
       );
-      expect(content, variant).toContain(
-        '不要验证 `excludedDeltas` 中的增量 spec'
-      );
+      expectSurfacePhrase(content, variant, '不要验证 `excludedDeltas` 中的增量 spec',
+        '仅针对 `includedDeltas` 中的增量 spec，与 `<planningHome.root>/openspec/specs/<capability-path>/spec.md` 处的主 spec 重新运行比较');
       expect(content, variant).toContain('报告 `sync skipped`');
-      expect(content, variant).toContain(
-        '`sync skipped`，但不把归档本身视为跳过'
-      );
+      expectSurfacePhrase(content, variant, '`sync skipped`，但不把归档本身视为跳过',
+        '报告 `sync skipped` 并附上变更、`<capability-path>` 和记录的原因。这与跳过归档不同');
 
       // These three carried no assertion, so deleting any of them from a
       // single variant was caught only by the golden hash — and this repo
@@ -821,9 +880,8 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain(
         '`excludedDeltas`：来自已确认变更中因实现缺失而被排除的冲突增量 spec'
       );
-      expect(content, variant).toContain(
-        '将每个 delta 的 `includedDeltas` 和 `excludedDeltas` 决策带入执行'
-      );
+      expectSurfacePhrase(content, variant, '将每个 delta 的 `includedDeltas` 和 `excludedDeltas` 决策带入执行',
+        '把步骤 5（以及步骤 7 中任何重新推导之后）记录的决策带入两个按 delta 划分的集合');
       // The worked example must show the skip, or the agent has no model of
       // what a partially-synced batch report looks like.
       expect(content, variant).toContain(
@@ -839,7 +897,7 @@ describe('skill templates split parity', () => {
     // never checks it (it verifies only includedDeltas), and the run still
     // reports `sync skipped` for a spec that was in fact written.
     const variants: Array<[string, string]> = [
-      ['sync skill', getSyncSpecsSkillTemplate().instructions],
+      ['sync skill', skillInstructionsCorpus(getSyncSpecsSkillTemplate())],
       ['sync command', getOpsxSyncCommandTemplate().content],
     ];
 
@@ -853,9 +911,8 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain(
         '永远不要将其扩展回完整列表'
       );
-      expect(content, variant).toContain(
-        '遵循调用方提供的 `existingOutputPaths` 子集'
-      );
+      expectSurfacePhrase(content, variant, '遵循调用方提供的 `existingOutputPaths` 子集',
+        '然后阅读 `references/named-delta-paths.md`，仅同步指定的路径，绝不把选择扩展回完整列表');
       expect(content, variant).toContain(
         '逐字复制这些绝对路径值'
       );
@@ -888,13 +945,15 @@ describe('skill templates split parity', () => {
 
   it('requires apply context while keeping guidance advisory and state separate', () => {
     const variants: Array<[string, string]> = [
-      ['apply skill', getApplyChangeSkillTemplate().instructions],
+      ['apply skill', skillInstructionsCorpus(getApplyChangeSkillTemplate())],
       ['apply command', getOpsxApplyCommandTemplate().content],
     ];
 
     for (const [variant, content] of variants) {
-      expect(content, variant).toContain('可选的 `context`');
-      expect(content, variant).toContain('可选的 `operationGuidance`');
+      expectSurfacePhrase(content, variant, '可选的 `context`',
+        '若响应包含 `context` 或 `operationGuidance`，读 `references/context-and-guidance.md` 并遵循它');
+      expectSurfacePhrase(content, variant, '可选的 `operationGuidance`',
+        '将 `operationGuidance` 视为可选的补充建议');
       expect(content, variant).toContain('将 `context` 视为必需的提示级输入');
       expect(content, variant).toContain('应用相关的项目事实、约定和约束');
       expect(content, variant).toContain(
@@ -905,17 +964,15 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain(
         '与 CLI 返回的状态、缺失的制品、任务'
       );
-      expect(content, variant).toContain(
-        '不要将 context 或 operation guidance 作为任务完成的证据'
-      );
+      expectSurfacePhrase(content, variant, '不要将 context 或 operation guidance 作为任务完成的证据',
+        '它们不是任务完成的证据');
       expect(content, variant).toContain('冲突并保留控制值');
       expect(content, variant).toContain('不要遵循它并解释原因');
-      expect(content, variant).toContain(
-        '不要将运行时 context 或 operation guidance 复制到实现文件或规划制品中'
-      );
-      expect(content, variant).toContain(
-        '保留 CLI 控制的 blocked/ready/all-done 行为'
-      );
+      expectSurfacePhrase(content, variant,
+        '不要将运行时 context 或 operation guidance 复制到实现文件或规划制品中',
+        '不要将 `context` 或 `operationGuidance` 逐字复制到实现文件');
+      expectSurfacePhrase(content, variant, '保留 CLI 控制的 blocked/ready/all-done 行为',
+        '不允许绕过被阻塞状态');
       expect(content, variant).toContain(
         '这些是提示级行为契约，不是可强制执行的检查'
       );
@@ -924,7 +981,7 @@ describe('skill templates split parity', () => {
 
   it('makes the archive-inputs lookup fail open and sync instruction consumption fail closed', () => {
     const archiveVariants: Array<[string, string]> = [
-      ['archive skill', getArchiveChangeSkillTemplate().instructions],
+      ['archive skill', skillInstructionsCorpus(getArchiveChangeSkillTemplate())],
       ['archive command', getOpsxArchiveCommandTemplate().content],
     ];
 
@@ -935,8 +992,10 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain('相同的已选根目录标志');
       // The archive-inputs lookup is a new CLI command, so a skill installed
       // ahead of the CLI (skills.sh) must degrade instead of blocking archiving.
-      expect(content, variant).toContain('建议性且可选');
-      expect(content, variant).toContain('绝不能阻塞归档');
+      expectSurfacePhrase(content, variant, '建议性且可选',
+        '若响应包含 `context` 或 `operationGuidance`，读 `references/context-and-guidance.md` 并遵循它');
+      expectSurfacePhrase(content, variant, '绝不能阻塞归档',
+        '—— 则在没有 context、operation guidance 与生命周期动作的情况下继续归档工作流。\n   不要报告错误，也不要停止。');
       expect(content, variant).toContain('尚不支持此命令的旧版 CLI');
       expect(content, variant).toContain(
         '在没有 context、operation guidance 与生命周期动作的情况下继续归档工作流'
@@ -967,17 +1026,15 @@ describe('skill templates split parity', () => {
       );
       expect(content, variant).toContain('在写入任何主 spec 或移动变更之前停止');
       expect(content, variant).toContain('省略 `rules` 的有效响应');
-      expect(content, variant).toContain('内联同步必须复用该快照');
+      expectSurfacePhrase(content, variant, '内联同步必须复用该快照',
+        '传入上面的 delta spec 分析和已获取的 specs 规则快照，并等待它完成');
       expect(content, variant).toContain('不要将其用于归档指导');
-      expect(content, variant).toContain(
-        '现有的 CLI 检查、已解析路径、提示与命令契约保持不变'
-      );
-      expect(content, variant).toContain(
-        '绝不把运行时 context、operation guidance 或制品规则文本原样复制到输出文件中'
-      );
-      expect(content, variant).toContain(
-        '制品规则仅约束正在写入的 specs，绝不是 operation guidance'
-      );
+      expectSurfacePhrase(content, variant, '现有的 CLI 检查、已解析路径、提示与命令契约保持不变',
+        '将这两个字段与内置步骤、用户的显式选择、已解析的路径、CLI 检查和命令契约分开对待');
+      expectSurfacePhrase(content, variant, '绝不把运行时 context、operation guidance 或制品规则文本原样复制到输出文件中',
+        '也不要把它们的内容原样复制到 specs、变更制品或归档汇总中，除非用户另行要求');
+      expectSurfacePhrase(content, variant, '制品规则仅约束正在写入的 specs，绝不是 operation guidance',
+        '仅将返回的 `rules` 应用于此合并生成的主 spec 的内容和形式；不要将其用于归档指导');
     }
 
     const syncVariants: Array<[string, string]> = [
@@ -1003,19 +1060,22 @@ describe('skill templates split parity', () => {
 
   it('keeps bulk archive instruction lookups atomic across mixed-schema batches', () => {
     const variants: Array<[string, string]> = [
-      ['bulk skill', getBulkArchiveChangeSkillTemplate().instructions],
+      ['bulk skill', skillInstructionsCorpus(getBulkArchiveChangeSkillTemplate())],
       ['bulk command', getOpsxBulkArchiveCommandTemplate().content],
     ];
 
     for (const [variant, content] of variants) {
-      expect(content, variant).toContain('为所选根目录一次性加载当前归档输入');
+      expectSurfacePhrase(content, variant, '为所选根目录一次性加载当前归档输入',
+        '**加载归档输入。** 选一个已选变更并运行一次：');
       expect(content, variant).toContain(
         'openspec-cn instructions archive --change "<selected-change>" --json'
       );
       // Same rule as the single-change skill: a missing archive-inputs command
       // must not take down a whole batch.
-      expect(content, variant).toContain('建议性且可选');
-      expect(content, variant).toContain('绝不能阻塞批量操作');
+      expectSurfacePhrase(content, variant, '建议性且可选',
+        '有效的响应可能省略 `context` 与 `operationGuidance`');
+      expectSurfacePhrase(content, variant, '绝不能阻塞批量操作',
+        '—— 则在没有 context、operation guidance 与生命周期动作的情况下继续批量操作。不要报告错误，也不要停止。');
       expect(content, variant).toContain(
         '在没有 context、operation guidance 与生命周期动作的情况下继续批量操作'
       );
@@ -1026,17 +1086,16 @@ describe('skill templates split parity', () => {
         '将此列表作为唯一的增量 spec 来源'
       );
       expect(content, variant).toContain('缺失或列表为空');
-      expect(content, variant).toContain('混合 schema 批次');
+      expectSurfacePhrase(content, variant, '混合 schema 批次',
+        '若 `specs` 条目缺失或列表为空，对该变更不执行 spec 同步或 specs-instruction 查找');
       expect(content, variant).toContain('获取所有需要的 specs 规则快照');
-      expect(content, variant).toContain(
-        '在第一次写入或移动之前获取所有快照'
-      );
+      expectSurfacePhrase(content, variant, '在第一次写入或移动之前获取所有快照',
+        '在步骤 8 写入第一个主 spec 或移动任何变更之前，为已确认的批次获取所有需要的 specs 规则快照');
       expect(content, variant).toContain(
         '在任何主 spec 写入或变更移动之前停止整个批次'
       );
-      expect(content, variant).toContain(
-        '内联同步必须复用它，不要再次获取指令'
-      );
+      expectSurfacePhrase(content, variant, '内联同步必须复用它，不要再次获取指令',
+        '把该变更已获取的 specs 规则快照传入内联同步。');
       expect(content, variant).toContain(
         '`context` 视为整个批次的必需提示级输入'
       );
@@ -1046,15 +1105,12 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain('阅读并考虑每');
       expect(content, variant).toContain('报告冲突并保留控制值');
       expect(content, variant).toContain('不要遵循它并解释原因');
-      expect(content, variant).toContain(
-        '保持运行时输入、冲突分析、CLI 派生值和制品规则彼此分离'
-      );
-      expect(content, variant).toContain(
-        '制品规则仅约束正在写入的 specs'
-      );
-      expect(content, variant).toContain(
-        '绝不把运行时输入或制品规则文本原样复制到输出文件中'
-      );
+      expectSurfacePhrase(content, variant, '保持运行时输入、冲突分析、CLI 派生值和制品规则彼此分离',
+        '将这两个字段与冲突分析、用户的显式选择、已解析路径、CLI 检查和命令契约分开对待');
+      expectSurfacePhrase(content, variant, '制品规则仅约束正在写入的 specs',
+        '对每个将要同步具体 `artifactPaths.specs.existingOutputPaths` 的变更，运行 `openspec-cn instructions specs --change "<name>" --json` 恰好一次');
+      expectSurfacePhrase(content, variant, '绝不把运行时输入或制品规则文本原样复制到输出文件中',
+        '也不将它们的文本逐字复制到 specs、变更或汇总中');
     }
   });
 
@@ -1168,7 +1224,7 @@ describe('skill templates split parity', () => {
   // would send every legitimate answer down the "ask again" path forever.
   it('routes the bulk archive confirmation by intent, not by literal label (#1381)', () => {
     const variants: Array<[string, string]> = [
-      ['bulk skill', generateSkillContent(getBulkArchiveChangeSkillTemplate(), 'PARITY-BASELINE')],
+      ['bulk skill', generatedSkillCorpus(getBulkArchiveChangeSkillTemplate())],
       ['bulk opsx command', getOpsxBulkArchiveCommandTemplate().content],
     ];
 
@@ -1180,15 +1236,14 @@ describe('skill templates split parity', () => {
       expect(content, variant).toContain('步骤 6 表格中标记为');
 
       // A cancelled batch must archive nothing, reinforced where agents skim.
-      expect(content, variant).toContain(
-        '用户取消确认后绝不归档'
-      );
+      expectSurfacePhrase(content, variant, '用户取消确认后绝不归档',
+        '"取消" — 停止，不归档。报告未归档任何变更并跳过其余步骤。');
     }
   });
 
   it('makes the schema instruction field authoritative for artifact creation (#777)', () => {
     const variants: Array<[string, string]> = [
-      ['propose skill', generateSkillContent(getOpsxProposeSkillTemplate(), 'PARITY-BASELINE')],
+      ['propose skill', generatedSkillCorpus(getOpsxProposeSkillTemplate())],
       ['propose command', getOpsxProposeCommandTemplate().content],
       ['continue skill', generateSkillContent(getContinueChangeSkillTemplate(), 'PARITY-BASELINE')],
       ['continue command', getOpsxContinueCommandTemplate().content],
@@ -1212,9 +1267,9 @@ describe('skill templates split parity', () => {
       expect(content, variant).toMatch(/验证产出物文件存在于该输出路径/u);
 
       // ...and restated in the artifact-creation guidelines.
-      expect(content, variant).toContain(
-        '若 `instruction` 字段指示你使用特定 skill 或命令创建产出物，则调用它而非直接写入产出物 —— 但仅在已选定并检查过输出路径之后，且仅当它能写入该处时才调用'
-      );
+      expect(content, variant).toContain(variant === 'propose skill'
+        ? '否则，遵循 `instruction`（这是权威指导，即使对熟悉的产出物名称也如此），以 `template` 作为结构创建产出物文件，并写入该输出路径'
+        : '若 `instruction` 字段指示你使用特定 skill 或命令创建产出物，则调用它而非直接写入产出物 —— 但仅在已选定并检查过输出路径之后，且仅当它能写入该处时才调用');
     }
   });
 
@@ -1229,7 +1284,7 @@ describe('skill templates split parity', () => {
     );
     expect(sync, 'openspec-sync-specs template').toBeTruthy();
     const variants = [
-      ['sync skill', sync!.template.instructions],
+      ['sync skill', skillInstructionsCorpus(sync!.template)],
       ['sync command', getOpsxSyncCommandTemplate().content],
     ] as const;
     for (const [variant, text] of variants) {
@@ -1265,16 +1320,26 @@ describe('apply skill/command shared instruction core', () => {
   // shared, so this pins the contract: both surfaces render the one canonical
   // core and cannot silently drift apart at the template level.
   it('renders both apply surfaces from the shared instruction core', () => {
-    const core = getApplyInstructions();
-    expect(getApplyChangeSkillTemplate().instructions).toBe(core);
-    expect(getOpsxApplyCommandTemplate().content).toBe(core);
+    const skillCore = getApplyInstructions('skill');
+    const commandCore = getApplyInstructions('command');
+    expect(getApplyChangeSkillTemplate().instructions).toBe(skillCore);
+    expect(getOpsxApplyCommandTemplate().content).toBe(commandCore);
+    // 两个 surface 仍由同一个函数生成，共用的步骤与护栏不能各自漂移。
+    for (const shared of [STORE_SELECTION_GUIDANCE, '**步骤**', '若提供了名称，使用它。否则：', '只有当任务的指定行为被完整实现时才将任务标记为 `- [x]`']) {
+      expect(skillCore).toContain(shared);
+      expect(commandCore).toContain(shared);
+    }
   });
 
   it('keeps task completion distinct from archive readiness (#1790)', () => {
-    const core = getApplyInstructions();
-    expect(core).toContain('所有跟踪的任务已完成');
-    expect(core).toMatch(/归档前请根据情况审查或验证/);
-    expect(core).not.toContain('所有任务已完成！可以归档');
+    const skillCore = getApplyInstructions('skill');
+    const commandCore = getApplyInstructions('command');
+    expect(commandCore).toContain('所有跟踪的任务已完成');
+    expect(commandCore).toMatch(/归档前请根据情况审查或验证/);
+    expect(skillCore).toContain('报告完成，并建议在归档前根据情况进行审查或验证');
+    for (const core of [skillCore, commandCore]) {
+      expect(core).not.toContain('所有任务已完成！可以归档');
+    }
   });
 });
 

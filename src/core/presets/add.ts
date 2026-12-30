@@ -2,6 +2,7 @@
 
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { isMap, isScalar, isSeq, parseDocument, YAMLSeq, type Document, type YAMLMap } from 'yaml';
 
 import { FileSystemUtils } from '../../utils/file-system.js';
@@ -17,6 +18,7 @@ import {
   isRepoLink,
   presetCollectionName,
   readPresetLinks,
+  resolvePresetLinks,
   type FolderPresetLink,
   type PresetLink,
 } from './links.js';
@@ -111,9 +113,22 @@ export async function addPresets(
   const written = isRepoLink(link)
     ? link
     : { path: folderLinkPath(configPath, repoOrPath), use: link.use };
-  editPresetLinks(projectRoot, (list, doc) =>
-    addToList(list, doc, configPath, links, written, existing, replacing)
-  );
+  editPresetLinks(projectRoot, (list, doc) => {
+    let current: unknown;
+    try {
+      current = doc.toJS()?.presets;
+    } catch {
+      throw cannotEdit(configPath); // For example, it uses an anchor from another setting.
+    }
+    if (!isDeepStrictEqual(resolvePresetLinks(current, configPath), links)) {
+      throw new PresetError(
+        `OpenSpec 添加预设时 ${configPath} 发生了变化。`,
+        'preset_config_changed',
+        { fix: '请重新运行该命令。' }
+      );
+    }
+    addToList(list, doc, configPath, links, written, existing, replacing);
+  });
   if (links.length === 0) {
     const schema = readProjectConfig(projectRoot)?.schema ?? 'spec-driven';
     result.newDefault = { preset: added[0], insteadOf: schema };

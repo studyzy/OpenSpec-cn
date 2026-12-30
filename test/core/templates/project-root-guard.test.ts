@@ -4,7 +4,12 @@ import {
   PROJECT_ROOT_GUARD,
   ROUTER_PROJECT_ROOT_GUARD,
 } from '../../../src/core/templates/workflows/project-root.js';
-import { EXPLORE_PROJECT_CHECK } from '../../../src/core/templates/workflows/explore.js';
+import { EXPLORE_PROJECT_CHECK, EXPLORE_STORE_SELECTION } from '../../../src/core/templates/workflows/explore.js';
+import { APPLY_PROJECT_CHECK } from '../../../src/core/templates/workflows/apply-change.js';
+import { SYNC_PROJECT_CHECK } from '../../../src/core/templates/workflows/sync-specs.js';
+import { ARCHIVE_PROJECT_CHECK } from '../../../src/core/templates/workflows/archive-change.js';
+import { VERIFY_PROJECT_CHECK } from '../../../src/core/templates/workflows/verify-change.js';
+import { BULK_ARCHIVE_PROJECT_CHECK } from '../../../src/core/templates/workflows/bulk-archive-change.js';
 import {
   generateSkillContent,
   getSkillTemplates,
@@ -22,10 +27,28 @@ import {
  */
 describe('project root guard', () => {
   // Explore states the check in its own words and keeps the no-root
-  // instructions in references/project-recovery.md.
+  // instructions in references/project-recovery.md. Propose uses Explore's
+  // check and keeps the rest of the shared guard in its own reference.
+  // Apply keeps the shared check's first paragraph and moves the rest to
+  // references/project-recovery.md.
+  // Update uses Explore's check, as Propose does.
+  // Sync has its own one-sentence check, in Explore's shape: it names the one
+  // thing Sync writes, a main spec.
+  // Archive has its own check in the same shape: it names the two things
+  // Archive writes, a main spec and the change's folder.
+  // Verify has its own check in the same shape. It writes nothing, so it
+  // says "Before verifying".
+  // Bulk archive has Archive's check with "a change" for "the change".
   const guardFor = (workflowId: string) => {
     if (workflowId === 'router') return ROUTER_PROJECT_ROOT_GUARD;
     if (workflowId === 'explore') return EXPLORE_PROJECT_CHECK;
+    if (workflowId === 'propose') return EXPLORE_PROJECT_CHECK;
+    if (workflowId === 'apply') return APPLY_PROJECT_CHECK;
+    if (workflowId === 'update') return EXPLORE_PROJECT_CHECK;
+    if (workflowId === 'sync') return SYNC_PROJECT_CHECK;
+    if (workflowId === 'archive') return ARCHIVE_PROJECT_CHECK;
+    if (workflowId === 'verify') return VERIFY_PROJECT_CHECK;
+    if (workflowId === 'bulk-archive') return BULK_ARCHIVE_PROJECT_CHECK;
     return PROJECT_ROOT_GUARD;
   };
 
@@ -40,6 +63,61 @@ describe('project root guard', () => {
     expect(EXPLORE_PROJECT_CHECK).toContain('references/project-recovery.md');
     for (const part of ['**自动选用**', '**明确要求 OpenSpec**', '绝不能把创建根目录当作副作用']) {
       expect(recovery, part).toContain(part);
+    }
+
+    // Apply's check and its reference together still carry the whole shared guard.
+    const apply = getSkillTemplates().find(({ workflowId }) => workflowId === 'apply')!.template;
+    const applyRecovery = apply.references?.['project-recovery.md'] ?? '';
+    expect(APPLY_PROJECT_CHECK).toContain('references/project-recovery.md');
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n')) {
+      expect(`${APPLY_PROJECT_CHECK}\n\n${applyRecovery}`, paragraph).toContain(paragraph);
+    }
+
+    // Propose uses Explore's check. Its reference carries the shared guard's
+    // other paragraphs, word for word.
+    const propose = getSkillTemplates().find(({ workflowId }) => workflowId === 'propose')!.template;
+    const proposeRecovery = propose.references?.['project-recovery.md'] ?? '';
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n').slice(1)) {
+      expect(proposeRecovery, paragraph).toContain(paragraph);
+    }
+
+    // Update splits the shared guard the same way as Propose.
+    const update = getSkillTemplates().find(({ workflowId }) => workflowId === 'update')!.template;
+    const updateRecovery = update.references?.['project-recovery.md'] ?? '';
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n').slice(1)) {
+      expect(updateRecovery, paragraph).toContain(paragraph);
+    }
+
+    // Sync splits the shared guard the same way as Propose and Update.
+    const sync = getSkillTemplates().find(({ workflowId }) => workflowId === 'sync')!.template;
+    const syncRecovery = sync.references?.['project-recovery.md'] ?? '';
+    expect(SYNC_PROJECT_CHECK).toContain('references/project-recovery.md');
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n').slice(1)) {
+      expect(syncRecovery, paragraph).toContain(paragraph);
+    }
+
+    // Archive splits the shared guard the same way as Propose, Update and Sync.
+    const archive = getSkillTemplates().find(({ workflowId }) => workflowId === 'archive')!.template;
+    const archiveRecovery = archive.references?.['project-recovery.md'] ?? '';
+    expect(ARCHIVE_PROJECT_CHECK).toContain('references/project-recovery.md');
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n').slice(1)) {
+      expect(archiveRecovery, paragraph).toContain(paragraph);
+    }
+
+    // Verify splits the shared guard the same way as Propose, Update and Sync.
+    const verify = getSkillTemplates().find(({ workflowId }) => workflowId === 'verify')!.template;
+    const verifyRecovery = verify.references?.['project-recovery.md'] ?? '';
+    expect(VERIFY_PROJECT_CHECK).toContain('references/project-recovery.md');
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n').slice(1)) {
+      expect(verifyRecovery, paragraph).toContain(paragraph);
+    }
+
+    // Bulk archive splits the shared guard the same way as Propose, Update and Sync.
+    const bulkArchive = getSkillTemplates().find(({ workflowId }) => workflowId === 'bulk-archive')!.template;
+    const bulkArchiveRecovery = bulkArchive.references?.['project-recovery.md'] ?? '';
+    expect(BULK_ARCHIVE_PROJECT_CHECK).toContain('references/project-recovery.md');
+    for (const paragraph of PROJECT_ROOT_GUARD.split('\n\n').slice(1)) {
+      expect(bulkArchiveRecovery, paragraph).toContain(paragraph);
     }
   });
 
@@ -66,15 +144,30 @@ describe('project root guard', () => {
   });
 
   // The CN guard ships verbatim in skills; keep its Chinese branch anchors and
-  // declared-store wording pinned in both variants.
+  // declared-store wording pinned in both variants. Propose states the check
+  // in Explore's words and keeps the other paragraphs in a reference.
   it('keeps the localized guard branches in both guard variants', () => {
-    for (const workflowId of ['propose', 'router']) {
-      const guard = guardFor(workflowId);
+    const propose = getSkillTemplates().find(({ workflowId }) => workflowId === 'propose')!.template;
+    const proposeRecovery = propose.references?.['project-recovery.md'] ?? '';
+    const proposeGuard = [
+      EXPLORE_STORE_SELECTION,
+      guardFor('propose'),
+      proposeRecovery.slice(0, proposeRecovery.indexOf('## 步骤 2')),
+    ].join('\n\n');
+    const guards: Array<[string, string]> = [
+      ['propose', proposeGuard],
+      ['router', guardFor('router')],
+    ];
+    for (const [workflowId, guard] of guards) {
       expect(guard, workflowId).toContain('**项目检查：**');
       expect(guard, workflowId).toContain('openspec-cn list --json');
-      expect(guard, workflowId).toContain('当选择了 store 时加上 `--store <id>`');
+      expect(guard, workflowId).toContain(
+        workflowId === 'propose'
+          ? '此后在每条读写 spec 或变更的命令上追加 `--store <id>`'
+          : '当选择了 store 时加上 `--store <id>`'
+      );
       expect(guard, workflowId).toContain('`"root": null`');
-      expect(guard, workflowId).toContain('即使命令以非零状态退出，也要读取 JSON');
+      expect(guard, workflowId).toMatch(/即使命令以非零状态退出，?也要读取 JSON/);
       expect(guard, workflowId).toContain('包含 `中声明` 或 `中的 store 声明无效`');
       expect(guard, workflowId).toContain('`openspec/config.yaml`（或 `config.yml`）');
       expect(guard, workflowId).toContain('不要走下面的分支');
@@ -101,7 +194,7 @@ describe('project root guard', () => {
       );
       expect(guard, workflowId).not.toContain('no_openspec_root');
     }
-    expect(guardFor('propose')).toContain('在写入前停下并询问如何继续');
+    expect(proposeGuard).toContain('在写入前停下并询问如何继续');
     expect(guardFor('router')).toContain('停下并询问如何继续');
   });
 

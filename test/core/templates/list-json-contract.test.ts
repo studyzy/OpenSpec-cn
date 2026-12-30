@@ -14,43 +14,60 @@ import { getCommandTemplates, getSkillTemplates } from '../../../src/core/shared
 
 describe('workflow list --json field usage', () => {
   it('does not invent schema labels in update and continue pickers', () => {
-    const bodies = [
-      getUpdateChangeSkillTemplate().instructions,
-      getOpsxUpdateCommandTemplate().content,
-      getContinueChangeSkillTemplate().instructions,
-      getOpsxContinueCommandTemplate().content,
+    const bodies: Array<[string, string]> = [
+      ['update skill', getUpdateChangeSkillTemplate().instructions],
+      ['update command', getOpsxUpdateCommandTemplate().content],
+      ['continue skill', getContinueChangeSkillTemplate().instructions],
+      ['continue command', getOpsxContinueCommandTemplate().content],
     ];
 
-    for (const body of bodies) {
+    for (const [label, body] of bodies) {
       const picker = body.slice(body.indexOf('1. **选择变更**'), body.indexOf('2. **'));
-      expect(picker).toContain('openspec-cn list --json');
-      expect(picker).toContain('- 变更名称');
-      expect(picker).toContain('- 状态');
-      expect(picker).toContain('`lastModified`');
-      expect(picker).not.toMatch(/schema/i);
-      expect(picker).not.toContain('openspec status');
+      expect(picker, label).toContain('openspec-cn list --json');
+      if (label === 'update skill') {
+        // 缩短后的 skill 在步骤 1 只让用户从 list 输出里挑变更，不逐项列字段。
+        expect(picker, label).toContain('获取可用变更并让用户选择');
+      } else {
+        expect(picker, label).toContain('- 变更名称');
+        expect(picker, label).toContain('- 状态');
+        expect(picker, label).toContain('`lastModified`');
+      }
+      expect(picker, label).not.toMatch(/schema/i);
+      expect(picker, label).not.toContain('openspec status');
 
       const status = body.slice(body.indexOf('2. **'), body.indexOf('3. **'));
-      expect(status).toContain('openspec-cn status --change "<name>" --json');
-      expect(status).toContain('`schemaName`');
+      expect(status, label).toContain('openspec-cn status --change "<name>" --json');
+      if (label === 'update skill') {
+        // 状态段落改用路径与作用域字段，不再列出 schemaName。
+        expect(status, label).toContain('使用响应中的 `planningHome`、`changeRoot`、`artifactPaths` 和 `actionContext`');
+        expect(status, label).not.toContain('`schemaName`');
+      } else {
+        expect(status, label).toContain('`schemaName`');
+      }
     }
   });
 
   it('limits bulk archive selection to list fields', () => {
-    const bodies = [
-      getBulkArchiveChangeSkillTemplate().instructions,
-      getOpsxBulkArchiveCommandTemplate().content,
+    const bodies: Array<[string, string]> = [
+      ['bulk-archive skill', getBulkArchiveChangeSkillTemplate().instructions],
+      ['bulk-archive command', getOpsxBulkArchiveCommandTemplate().content],
     ];
 
-    for (const body of bodies) {
+    for (const [label, body] of bodies) {
       const picker = body.slice(body.indexOf('2. **'), body.indexOf('3. **'));
-      expect(picker).toContain('展示列表输出中每个变更的名称和任务状态');
-      expect(picker).not.toMatch(/schema/i);
-      expect(picker).not.toContain('openspec status');
+      expect(picker, label).toContain('展示列表输出中每个变更的名称和任务状态');
+      expect(picker, label).not.toMatch(/schema/i);
+      expect(picker, label).not.toContain('openspec status');
 
       const status = body.slice(body.indexOf('3. **'), body.indexOf('4. **'));
-      expect(status).toContain('openspec-cn status --change "<name>" --json');
-      expect(status).toContain('`schemaName`');
+      expect(status, label).toContain('openspec-cn status --change "<name>" --json');
+      if (label === 'bulk-archive command') {
+        expect(status, label).toContain('`schemaName`');
+      } else {
+        // 缩短后的 skill 从状态 JSON 只取产出物状态与增量 spec 路径，不列 schemaName。
+        expect(status, label).toContain('从状态 JSON 检查 `artifactPaths.specs.existingOutputPaths`');
+        expect(status, label).toContain('记录哪些产出物为 `done`，哪些为其他状态');
+      }
     }
   });
 

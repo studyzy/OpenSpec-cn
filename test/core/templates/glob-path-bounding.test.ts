@@ -39,6 +39,11 @@ const CREATE_ONLY_BOUND =
 
 const boundFor = (label: string) => (label.startsWith('update-change') ? CREATE_ONLY_BOUND : BOUND);
 
+// 2.5.0 起 update-change skill 缩短，把 glob 新文件的条件性创建步骤移进
+// references/new-glob-file.md；具体路径选择与 changeRoot 边界检查都在那里。
+const UPDATE_REFERENCE =
+  getUpdateChangeSkillTemplate().references?.['new-glob-file.md'] ?? '';
+
 /** Every surface that writes glob artifacts, skill and slash-command alike. */
 const SURFACES: Array<[label: string, body: string]> = [
   ['propose skill', getOpsxProposeSkillTemplate().instructions],
@@ -47,7 +52,7 @@ const SURFACES: Array<[label: string, body: string]> = [
   ['ff-change command', getOpsxFfCommandTemplate().content],
   ['continue-change skill', getContinueChangeSkillTemplate().instructions],
   ['continue-change command', getOpsxContinueCommandTemplate().content],
-  ['update-change skill', getUpdateChangeSkillTemplate().instructions],
+  ['update-change skill', `${getUpdateChangeSkillTemplate().instructions}\n\n${UPDATE_REFERENCE}`],
   ['update-change command', getOpsxUpdateCommandTemplate().content],
   ['explore command', getOpsxExploreCommandTemplate().content],
 ];

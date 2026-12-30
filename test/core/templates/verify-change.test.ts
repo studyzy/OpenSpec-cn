@@ -13,6 +13,12 @@ const bodies: Array<[string, string]> = [
   ['command', command.content],
 ];
 
+// 上游 2.5.0 缩短了 skill 指令：同一规则在 skill 里用 trackingFiles 口径的
+// 新中文短句表述，命令模板仍是顶层 tasks/progress 的完整长文案。
+function phraseFor(label: string, skillText: string, commandText: string): string {
+  return label === 'command' ? commandText : skillText;
+}
+
 describe('verify-change templates', () => {
   it('finds spec and design artifacts by output path, not by hardcoded artifact id', () => {
     for (const [label, body] of bodies) {
@@ -27,17 +33,29 @@ describe('verify-change templates', () => {
 
   it('keeps active no-task changes eligible for ambiguous selection', () => {
     for (const [label, body] of bodies) {
-      expect(body, label).toContain('显示列表返回的所有活跃变更');
-      expect(body, label).toContain('包括 `status: "no-tasks"` 的变更');
+      expect(body, label).toContain(phraseFor(label, '获取可用变更并让用户选择', '显示列表返回的所有活跃变更'));
+      expect(body, label).toContain(
+        phraseFor(label, '提示时，包含 `status: "no-tasks"` 的变更', '包括 `status: "no-tasks"` 的变更')
+      );
       expect(body, label).not.toContain('显示有实现任务（tasks 制品存在）的变更');
     }
   });
 
   it('prefers schema-aware apply task fields without assuming a tasks artifact id', () => {
     for (const [label, body] of bodies) {
-      expect(body, label).toContain('顶层 `tasks` 和 `progress`');
-      expect(body, label).toContain('schema 的 `apply.tracks` 配置');
-      expect(body, label).toContain('匹配到的所有可读具体文件聚合');
+      expect(body, label).toContain(
+        phraseFor(
+          label,
+          '从 `trackingFiles` 中的文件读取任务描述及其复选框，并从 `progress` 报告已完成与总任务数',
+          '顶层 `tasks` 和 `progress`'
+        )
+      );
+      expect(body, label).toContain(
+        phraseFor(label, '`apply.tracks` 匹配到的所有具体文件', 'schema 的 `apply.tracks` 配置')
+      );
+      expect(body, label).toContain(
+        phraseFor(label, '读取 `contextFiles` 和 `trackingFiles` 中的每个文件', '匹配到的所有可读具体文件聚合')
+      );
       expect(body, label).toContain('与被追踪产出物的 ID 无关');
       expect(body, label).toContain('不要从 `contextFiles` 的键推断追踪情况');
     }
@@ -47,7 +65,9 @@ describe('verify-change templates', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('若 `unavailableTrackingFiles` 非空');
       expect(body, label).toContain('附上每个不可用路径及原因');
-      expect(body, label).toContain('不要从残缺的 `tasks` 和 `progress` 字段推断完成情况');
+      expect(body, label).toContain(
+        phraseFor(label, '不要从可读文件和不完整的 `progress` 推断完成情况', '不要从残缺的 `tasks` 和 `progress` 字段推断完成情况')
+      );
     }
   });
 
@@ -55,8 +75,12 @@ describe('verify-change templates', () => {
   it('does not lose incomplete checkboxes omitted from the task list', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('若 `progress.remaining` 大于 0');
-      expect(body, label).toContain('没有描述的未完成复选框');
-      expect(body, label).toContain('不要仅凭列出的任务推断完成情况');
+      expect(body, label).toContain(
+        phraseFor(label, '还要报告没有描述的未勾选复选框', '没有描述的未完成复选框')
+      );
+      expect(body, label).toContain(
+        phraseFor(label, '仅凭非零总数不能确立可评估的任务描述', '不要仅凭列出的任务推断完成情况')
+      );
     }
   });
 
@@ -80,14 +104,22 @@ describe('verify-change templates', () => {
     for (const [label, body] of bodies) {
       expect(body, label).toContain('验证是建议性的');
       expect(body, label).toContain('`skip_specs: true`');
-      expect(body, label).toContain('没有任务追踪的 schema');
+      expect(body, label).toContain(
+        phraseFor(label, '若 `taskTrackingConfigured` 为 false', '没有任务追踪的 schema')
+      );
       expect(body, label).toContain('不要为了得到干净的报告而要求或虚构可选的、被有意省略的产出物');
       expect(body, label).toContain('将 schema 未定义的检查、或 status 报告为有意跳过的产出物，标记为**不适用**');
       expect(body, label).toContain('将它们排除在跳过检查计数和归档就绪评估之外');
       expect(body, label).toContain('若 `taskTrackingConfigured` 为 false，将**任务完成情况**报告为不适用');
-      expect(body, label).toContain('若 `taskTrackingConfigured` 为 true 且 `tasks` 为空，将**任务完成情况**标记为未验证');
+      expect(body, label).toContain(
+        phraseFor(
+          label,
+          '若 `taskTrackingConfigured` 为 true 且 `trackingFiles` 中的文件不含任何带描述的任务，或 `trackingFiles` 为空，将**任务完成情况**标记为未验证',
+          '若 `taskTrackingConfigured` 为 true 且 `tasks` 为空，将**任务完成情况**标记为未验证'
+        )
+      );
       expect(body, label).toContain('`未验证` 描述的是本报告的局限，不是新的归档前置条件');
-      expect(body, label).toContain('归档保留其自身的检查与用户确认行为');
+      expect(body, label).toContain(phraseFor(label, '归档前必须修复', '归档保留其自身的检查与用户确认行为'));
     }
   });
 

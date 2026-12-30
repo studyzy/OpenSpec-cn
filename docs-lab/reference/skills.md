@@ -105,7 +105,7 @@ profile values are core and custom, so "expanded" reads as a third profile). -->
 | 契约 | 说明 |
 |---|---|
 | **Arguments** | 变更提案名称（如 `add-auth`），可选。若目标不明确，会列出活跃的变更提案并请你选择。 |
-| **Creates** | 代码：在项目文件中完成每个任务所需的最小更改。在变更提案中，它在由 `sourcePath` 和从 1 开始的 `line` 定位的被追踪文件中勾选每个已完成的任务（`- [ ]` 改为 `- [x]`）。schema 可以跨多个文件追踪任务。 |
+| **Creates** | 代码：在项目文件中完成每个任务所需的最小更改。在变更提案中，任务一完成就在存放该任务的任务文件里勾选它（`- [ ]` 改为 `- [x]`）。schema 可以跨多个文件追踪任务。 |
 | **Response** | 每个任务的进度，然后是总体计数（N/M 个任务完成）。全部完成：建议 `openspec-archive-change`。因缺失制品而受阻：展示它们，以及来自 CLI `instruction` 字段的恢复步骤。任务不清晰或出错：暂停并询问。 |
 
 ## openspec-update-change

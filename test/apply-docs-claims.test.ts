@@ -32,9 +32,7 @@ describe('apply documentation', () => {
   });
 
   it('documents that the apply skill can update tasks across tracked files', () => {
-    expect(APPLY_SKILL).toContain(
-      '由 `sourcePath` 和从 1 开始的 `line` 定位的被追踪文件'
-    );
+    expect(APPLY_SKILL).toContain('在存放该任务的任务文件里勾选它');
     expect(APPLY_SKILL).toContain('跨多个文件追踪任务');
     expect(APPLY_SKILL).not.toContain('只更新 tasks 文件');
   });

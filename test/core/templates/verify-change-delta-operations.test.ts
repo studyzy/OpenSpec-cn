@@ -7,18 +7,44 @@ import {
   getOpsxVerifyCommandTemplate,
 } from '../../../src/core/templates/skill-templates.js';
 
+const skillTemplate = getVerifyChangeSkillTemplate();
+const committedSkillDir = new URL('../../../skills/openspec-verify-change/', import.meta.url);
+const committedReferences = Object.fromEntries(
+  ['project-recovery.md', 'removed-requirements.md', 'renamed-requirements.md'].map((name) => [
+    name,
+    readFileSync(new URL(`references/${name}`, committedSkillDir), 'utf8'),
+  ])
+);
+
+// 上游 2.5.0 把条件性步骤移进 references/；代理读到 `阅读 references/x.md 并
+// 遵循它` 时看到的正是正文加该引用文件，所以在指针处内联后再做断言，
+// section() 的边界仍然成立。
+function withReferences(body: string, references: Record<string, string>): string {
+  let expanded = body;
+  for (const [name, content] of Object.entries(references)) {
+    const pointer = `\`references/${name}\``;
+    expanded = expanded.replace(pointer, `${pointer}\n\n${content}`);
+  }
+  return expanded;
+}
+
+// 命令模板保留完整长文案，缩短的 skill 用等价的新中文短句表述同一规则。
+function phraseFor(label: string, skillText: string, commandText: string): string {
+  return label === 'command' ? commandText : skillText;
+}
+
 // #1959: verify treated every "### Requirement:" in a change's delta specs as
 // behavior that must exist, whichever section it sat under. A REMOVED
 // requirement that was removed correctly came back as CRITICAL "Requirement not
 // found" with the recommendation to implement it, so an agent following the
 // report restored what the change had just deleted.
 const bodies: Array<[string, string]> = [
-  ['skill', getVerifyChangeSkillTemplate().instructions],
+  ['skill', withReferences(skillTemplate.instructions, skillTemplate.references ?? {})],
   ['command', getOpsxVerifyCommandTemplate().content],
   // The committed skills.sh mirror is what `npx skills add` installs.
   [
     'committed skill file',
-    readFileSync(new URL('../../../skills/openspec-verify-change/SKILL.md', import.meta.url), 'utf8'),
+    withReferences(readFileSync(new URL('SKILL.md', committedSkillDir), 'utf8'), committedReferences),
   ],
 ];
 
@@ -31,6 +57,14 @@ function section(body: string, start: string, end: string, label: string): strin
 }
 
 describe('verify checks each requirement by its delta operation', () => {
+  it.each(bodies.filter(([label]) => label !== 'command'))('%s: points at the conditional reference files', (label, body) => {
+    expect(body, label).toContain('`references/removed-requirements.md`');
+    expect(body, label).toContain('`references/renamed-requirements.md`');
+    expect(body, label).toContain('`references/project-recovery.md`');
+    expect(skillTemplate.references?.['removed-requirements.md']).toBeTruthy();
+    expect(skillTemplate.references?.['renamed-requirements.md']).toBeTruthy();
+  });
+
   it.each(bodies)('%s: classifies requirements by delta section before checking them', (label, body) => {
     const coverage = section(body, '**Spec 覆盖**', '6. **验证正确性**', label);
 
@@ -80,7 +114,9 @@ describe('verify checks each requirement by its delta operation', () => {
     expect(renamed, label).toContain('其正文和场景就是 TO 需求所保留行为的证据。');
     expect(renamed, label).toContain('在代码库中搜索该行为并评估是否仍有实现。');
     expect(renamed, label).toContain('添加 CRITICAL 问题："未找到重命名需求：<TO 名称>"');
-    expect(body, label).toContain('- 行为不再实现的重命名需求');
+    expect(body, label).toContain(
+      phraseFor(label, '添加 CRITICAL 问题："未找到重命名需求：<TO 名称>"', '- 行为不再实现的重命名需求')
+    );
     expect(renamed, label).toContain('若 TO 名称也出现在 MODIFIED 下，其行为在彼处对照 MODIFIED 文本检查');
   });
 
@@ -89,7 +125,13 @@ describe('verify checks each requirement by its delta operation', () => {
 
     expect(renamed, label).toContain('若找不到或无法读取基线需求，将该条目的 **Spec 覆盖**标记为未验证');
     expect(renamed, label).toContain('绝不把未检查的重命名计为通过。');
-    expect(body, label).toContain('每条有可用基线的 REMOVED 和 RENAMED 条目在那里对照其基线行为检查');
+    expect(body, label).toContain(
+      phraseFor(
+        label,
+        '此类变更的证据就是 Spec 覆盖下的 REMOVED 和 RENAMED 检查',
+        '每条有可用基线的 REMOVED 和 RENAMED 条目在那里对照其基线行为检查'
+      )
+    );
   });
 
   it.each(bodies)('%s: maps implementation and scenarios only for ADDED or MODIFIED requirements', (label, body) => {
@@ -112,7 +154,13 @@ describe('verify checks each requirement by its delta operation', () => {
     expect(correctness, label).toContain('完全没有可解析需求的 delta spec 属于不可用证据，而非仅移除的变更：将这些检查标记为未验证。');
     expect(correctness, label).toContain('将**需求实现映射**和**场景覆盖**报告为**不适用**');
     expect(correctness, label).toContain('不要把这两项检查标记为未验证');
-    expect(body, label).toContain('当变更中可读的 delta specs 只包含 REMOVED 或 RENAMED 需求而没有 ADDED 或 MODIFIED 需求时，其正确性检查同样**不适用**（见步骤 6）。');
+    expect(body, label).toContain(
+      phraseFor(
+        label,
+        '若 delta specs 可读且至少包含一条 REMOVED 或 RENAMED 需求、但没有 ADDED 或 MODIFIED 需求，将**需求实现映射**和**场景覆盖**报告为**不适用**',
+        '当变更中可读的 delta specs 只包含 REMOVED 或 RENAMED 需求而没有 ADDED 或 MODIFIED 需求时，其正确性检查同样**不适用**（见步骤 6）。'
+      )
+    );
   });
 
   it.each(bodies)('%s: does not treat artifacts or replacement code as the removed behavior', (label, body) => {
@@ -202,8 +250,20 @@ describe('verify checks each requirement by its delta operation', () => {
   // 第 6 步断言 Spec 覆盖承载仅移除变更的证据。该说法必须为上面分支标记为
   // 未验证的条目留出空间，否则它读起来像是允许丢掉标记。
   it.each(bodies)('%s: 不声称可能未发生的基线检查', (label, body) => {
-    expect(body, label).toContain('每条有可用基线的 REMOVED 和 RENAMED 条目在那里对照其基线行为检查');
-    expect(body, label).toContain('且在那里已标记为未验证的条目保持未验证');
+    expect(body, label).toContain(
+      phraseFor(
+        label,
+        '此类变更的证据就是 Spec 覆盖下的 REMOVED 和 RENAMED 检查',
+        '每条有可用基线的 REMOVED 和 RENAMED 条目在那里对照其基线行为检查'
+      )
+    );
+    expect(body, label).toContain(
+      phraseFor(
+        label,
+        '最终评估中把每个未验证或部分验证的检查视为跳过',
+        '且在那里已标记为未验证的条目保持未验证'
+      )
+    );
     // 评分卡必须建模未验证的措辞，而不只是确认的那种。
     expect(body, label).toContain('"1 项移除未验证（基线不可用）"');
   });

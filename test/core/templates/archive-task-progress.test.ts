@@ -6,6 +6,10 @@ import {
   generateSkillContent,
   getSkillTemplates,
 } from '../../../src/core/shared/skill-generation.js';
+import {
+  getOpsxArchiveCommandTemplate,
+  getOpsxBulkArchiveCommandTemplate,
+} from '../../../src/core/templates/skill-templates.js';
 import { getGlobalDataDir, registerStore } from '../../../src/core/index.js';
 import { runCLI } from '../../helpers/run-cli.js';
 
@@ -19,8 +23,8 @@ const skill = (workflowId: string): string =>
   );
 
 const surfaces = [
-  ['archive skill', skill('archive')],
-  ['bulk archive skill', skill('bulk-archive')],
+  ['archive skill', skill('archive'), getOpsxArchiveCommandTemplate().content],
+  ['bulk archive skill', skill('bulk-archive'), getOpsxBulkArchiveCommandTemplate().content],
 ] as const;
 
 describe('archive task discovery uses schema-resolved CLI progress', () => {
@@ -59,7 +63,7 @@ describe('archive task discovery uses schema-resolved CLI progress', () => {
     await fs.rm(root, { recursive: true, force: true });
   });
 
-  for (const [surface, content] of surfaces) {
+  for (const [surface, content, commandContent] of surfaces) {
     it.each([
       ['custom output', 'planning/work-items.md', ['planning/work-items.md']],
       ['multiple outputs', 'work/*.md', ['work/backend.md', 'work/frontend.md']],
@@ -85,7 +89,12 @@ describe('archive task discovery uses schema-resolved CLI progress', () => {
       // Execute the lookup actually taught in the task-checking step. The old
       // single workflow read tasks.md, and bulk assumed an artifact id "tasks";
       // neither can find this schema's implementation checklist.
-      const step = content.split('3. **')[1].split('4. **')[0];
+      // The skill teaches the lookup tersely; the command keeps the full
+      // counting rules. Together they still describe one CLI lookup.
+      const step = [
+        content.split('3. **')[1].split('4. **')[0],
+        commandContent.split('3. **')[1].split('4. **')[0],
+      ].join('\n');
       const command = step.match(/`openspec-cn (list[^`]*)`/);
       expect(command, surface).not.toBeNull();
       expect(step).toContain('相同的已选根目录标志');
@@ -99,9 +108,12 @@ describe('archive task discovery uses schema-resolved CLI progress', () => {
 
       const args = command![1].trim().split(/\s+/);
       expect(args).toEqual(['list', '--json']);
-      const storeFlag = content.match(/传递 `(--store) <id>`/);
+      // The skill says "追加" and the command says "传递"; both name the flag
+      // the lookup below must carry.
+      const storeFlag = content.match(/(?:传递|追加) `(--store) <id>`/);
       expect(storeFlag).not.toBeNull();
-      expect(content).toContain('以下每个未限定范围的命令示例均为简写形式：运行前请追加该标志');
+      expect(content, surface).toContain('包括引用文件中的命令');
+      expect(commandContent, surface).toContain('以下每个未限定范围的命令示例均为简写形式：运行前请追加该标志');
       const scopedArgs = [...args, storeFlag![1], storeId];
       expect(scopedArgs).toEqual(['list', '--json', '--store', storeId]);
 

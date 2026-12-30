@@ -9,36 +9,116 @@ import { STORE_SELECTION_GUIDANCE } from './store-selection.js';
 import { PROJECT_ROOT_GUARD } from './project-root.js';
 
 const BLOCKED_STATE_HANDOFF =
-  '展示缺失的制品以及 CLI `instruction` 字段中的恢复步骤。后续任何命令都要保留已选中的 store（`--store <id>`）。';
+  '展示缺失的制品以及 CLI \`instruction\` 字段中的恢复步骤。';
+
+/** The lifecycle fields of the apply response, named the same way on both surfaces. */
+const LIFECYCLE_FIELDS =
+  '\`lifecycle\`（\`before\`、\`completed\`、\`handling\`）或 \`lifecycleError\`：本次运行的项目生命周期动作。';
 
 /** The archive handoff shown once every task is done. */
 const ARCHIVE_HANDOFF =
   '审查已完成的工作，然后询问是否归档此变更。';
 
+// The skill keeps the first paragraph of the shared project check. The rest of
+// it moves, word for word, into references/project-recovery.md.
+const PROJECT_CHECK_BREAK = PROJECT_ROOT_GUARD.indexOf('\n\n');
+
+export const APPLY_PROJECT_CHECK = `${PROJECT_ROOT_GUARD.slice(0, PROJECT_CHECK_BREAK)} 若 \`root\` 是对象，继续。若 \`root\` 是 \`null\`，或某条命令返回带 \`recovery\` 字段的 JSON 错误，读 \`references/project-recovery.md\` 并在运行其它任何命令前遵循它。`;
+
+const APPLY_PROJECT_RECOVERY = `# 项目检查失败时
+
+${PROJECT_ROOT_GUARD.slice(PROJECT_CHECK_BREAK + 2)}`;
+
+// How to treat `context` and `operationGuidance`, in the three places the
+// command states it: after the Step 3 states, in Step 4, and in the
+// guardrails. Both fields are optional, so the skill keeps the first two in
+// references/context-and-guidance.md. The guardrails restate them, so the
+// skill leaves those out.
+const CONTEXT_GUIDANCE_RULES = `将 \`context\` 视为必需的提示级输入。阅读并考虑它，
+在实现时应用相关的项目事实、约定和约束。
+将 \`operationGuidance\` 视为可选的补充建议。
+阅读并考虑每个条目，遵循适用且与内置工作流
+兼容的条目。
+
+将这两个字段与 CLI 返回的状态、缺失的制品、任务、
+进度、\`contextFiles\` 和内置 \`instruction\` 分开。它们不是任务完成的证据，
+不替代内置指令，且不允许绕过被阻塞状态。若 context 与内置指令、
+显式用户选择或 CLI 控制的值冲突，报告冲突并保留控制值。
+若 guidance 不适用或与这些控制输入冲突，不要遵循它并解释原因。
+这些是提示级行为契约，不是可强制执行的检查。`;
+
+const CONTEXT_GUIDANCE_NO_COPY = `不要将 \`context\` 或 \`operationGuidance\` 逐字复制到实现文件
+或规划制品中，除非用户单独要求该内容。`;
+
+const CONTEXT_GUIDANCE_GUARDRAILS = `- 不要将 context 或 operation guidance 作为任务完成的证据
+- 应用相关的项目上下文；报告与控制工作流输入的冲突
+- 考虑每个 guidance 条目；解释任何不适用或冲突的建议
+- 不要将运行时 context 或 operation guidance 复制到实现文件或规划制品中`;
+
+const CONTEXT_GUIDANCE_REFERENCE = `# 如何对待 \`context\` 与 \`operationGuidance\`
+
+${CONTEXT_GUIDANCE_RULES}
+
+${CONTEXT_GUIDANCE_NO_COPY}`;
+
+/** Indents a block so it sits inside a numbered step. */
+function inStep(block: string): string {
+  return block
+    .split('\n')
+    .map((line) => (line ? `   ${line}` : line))
+    .join('\n');
+}
+
 /**
  * The apply workflow instructions, authored once and rendered by both the
- * skill and command surfaces. The surfaces are intentionally distinct, but
- * they differ only in how they are invoked — the generation transformers
- * rewrite the canonical `/opsx:<id>` tokens per surface downstream (see
- * command-references.ts). The instruction text itself is shared, so the two
- * cannot silently drift. Should a surface ever need genuinely different
- * wording, add a parameter here and pass it from that surface's template.
+ * skill and command surfaces. The generation transformers rewrite the
+ * canonical `/opsx:<id>` tokens per surface downstream (see
+ * command-references.ts).
+ *
+ * The surfaces differ in four ways:
+ *
+ * - A command is a single file, so it carries every instruction inline. The
+ *   skill moves two parts it needs only in some runs into `references/`: what
+ *   to do when the project check fails, and how to treat `context` and
+ *   `operationGuidance`.
+ * - The command restates some steps in its Input line, guardrails, and
+ *   closing section. The skill says each of those things once, in the step.
+ * - The command spells out what an agent works out unprompted or reads in
+ *   the CLI output: the response's field list, the ordinary steps of
+ *   implementing a task, when to pause, and sample output. The skill leaves
+ *   those out.
+ * - The command marks each task at the `sourcePath` and `line` of the
+ *   reply's parsed `tasks` list and reruns the apply instructions after every
+ *   task to confirm the mark. The skill ticks tasks in the task files the
+ *   reply names in `trackingFiles`, which the agent has already read, and
+ *   asks the CLI once more when the loop ends: its count, not the agent's,
+ *   decides whether the change is done. The parsed list is deprecated (#2487).
+ *
+ * The sentence for that last confirmation is the skill's own, and so is the
+ * bullet of Step 6: without it, agents ticked every task at the end. Step 4
+ * of the skill names `trackingFiles` as well as `contextFiles`, because a
+ * schema can track files that none of its artifacts generate.
+ * Both surfaces build every other part from the same strings, so the wording
+ * cannot drift.
  */
-export function getApplyInstructions(): string {
-  return `从 OpenSpec 变更中实现任务。
+export function getApplyInstructions(surface: 'skill' | 'command'): string {
+  const inline = surface === 'command';
+  // Text only the command carries: what the skill keeps in a reference, lines
+  // that restate a step, and what an agent works out without being told.
+  const commandOnly = (text: string): string => (inline ? text : '');
 
-${STORE_SELECTION_GUIDANCE}
+  return `${commandOnly('从 OpenSpec 变更中实现任务。\n\n')}${STORE_SELECTION_GUIDANCE}
 
-${PROJECT_ROOT_GUARD}
+${inline ? PROJECT_ROOT_GUARD : APPLY_PROJECT_CHECK}
 
-**Input**: 可选地指定变更名称（例如 \`/opsx:apply add-auth\`）。若省略，检查能否从对话上下文推断。若模糊或歧义，你必须提示用户从可用变更中选择。
+${commandOnly(`**Input**: 可选地指定变更名称（例如 \`/opsx:apply add-auth\`）。若省略，检查能否从对话上下文推断。若模糊或歧义，你必须提示用户从可用变更中选择。
 
-**步骤**
+`)}**步骤**
 
 1. **选择变更**
 
-   若提供了名称，使用它。否则：
-   - 从对话上下文推断（若用户提到了某个变更）
+   若提供了名称，使用它。否则：${commandOnly(`
+   - 从对话上下文推断（若用户提到了某个变更）`)}
    - 若仅有一个活跃变更则自动选择
    - 若存在歧义，运行 \`openspec-cn list --json\` 获取可用变更并让用户选择
 
@@ -48,10 +128,10 @@ ${PROJECT_ROOT_GUARD}
    \`\`\`bash
    openspec-cn status --change "<name>" --json
    \`\`\`
-   解析 JSON 以理解：
-   - \`schemaName\`：使用的工作流（例如 "spec-driven"）
-   - \`planningHome\`、\`changeRoot\` 和 \`actionContext\`：规划范围与编辑约束
-   - 哪个产出物包含任务（spec-driven 通常是 "tasks"，其他 schema 检查状态输出）
+   解析 JSON 以理解：${commandOnly(`
+   - \`schemaName\`：使用的工作流（例如 "spec-driven"）`)}
+   - \`planningHome\`、\`changeRoot\` 和 \`actionContext\`：规划范围与编辑约束${commandOnly(`
+   - 哪个产出物包含任务（spec-driven 通常是 "tasks"，其他 schema 检查状态输出）`)}
 
 3. **获取实现指令**
 
@@ -59,7 +139,7 @@ ${PROJECT_ROOT_GUARD}
    openspec-cn instructions apply --change "<name>" --json
    \`\`\`
 
-   此命令返回：
+${inline ? `   此命令返回：
    - \`contextFiles\`：制品 ID -> 具体文件路径数组（因 schema 而异 - 可能是 proposal/specs/design/tasks 或 spec/tests/implementation/docs）
    - 进度（总计、已完成、剩余）
    - 任务列表及状态、源路径和源行
@@ -67,27 +147,25 @@ ${PROJECT_ROOT_GUARD}
    - 可选的 \`context\`：来自所选根路径的当前必需项目指令输入
    - 可选的 \`operationGuidance\`：当前 apply 的建议性指导
    - \`missingArtifacts\`（存在时）：没有输出的必需制品 ID
-   - 可选的 \`lifecycle\`（\`before\`、\`completed\`、\`handling\`）或 \`lifecycleError\`：本次运行的项目生命周期动作。较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。
+   - 可选的 ${LIFECYCLE_FIELDS} 较旧的 CLI 会同时省略两者。当两者都不存在时，跳过以下所有生命周期步骤。` : `   响应可能包含 ${LIFECYCLE_FIELDS}`}
 
    **处理状态：**
    - 若 \`state: "blocked"\`：显示消息并暂停实现。跳过生命周期动作。
-     - 若 \`missingArtifacts\` 非空：${BLOCKED_STATE_HANDOFF}
+     - 若 \`missingArtifacts\` 非空：${BLOCKED_STATE_HANDOFF}${commandOnly(' 后续任何命令都要保留已选中的 store（`--store <id>`）。')}
      - 否则，遵循 CLI 指令从现有规划制品创建或修复 schema 配置的跟踪文件。在受阻时不要假设另一个制品已就绪，也不要开始实现。
-   - 若 \`state: "all_done"\`：报告所有跟踪的任务已完成，并建议在归档前根据情况进行审查或验证。跳过 \`lifecycle.before\`。若 \`lifecycle.completed\` 存在，先读取所有 \`contextFiles\` 路径，再按照 \`lifecycle.handling\` 处理它。若 \`lifecycleError\` 存在，报告它并结束。
+   - 若 \`state: "all_done"\`：${inline ? '报告所有跟踪的任务已完成，并建议在归档前根据情况进行审查或验证' : '显示消息'}。跳过 \`lifecycle.before\`。若 \`lifecycle.completed\` 存在，先读取所有 \`contextFiles\` 路径，再按照 \`lifecycle.handling\` 处理它。若 \`lifecycleError\` 存在，报告它并结束。
    - 否则：继续实现
 
-   将 \`context\` 视为必需的提示级输入。阅读并考虑它，在实现时应用相关的项目事实、约定和约束。将 \`operationGuidance\` 视为可选的补充建议。阅读并考虑每个条目，遵循适用且与内置工作流兼容的条目。
-
-   将这两个字段与 CLI 返回的状态、缺失的制品、任务、进度、\`contextFiles\` 和内置 \`instruction\` 分开。它们不是任务完成的证据，不替代内置指令，且不允许绕过被阻塞状态。若 context 与内置指令、显式用户选择或 CLI 控制的值冲突，报告冲突并保留控制值。若 guidance 不适用或与这些控制输入冲突，不要遵循它并解释原因。这些是提示级行为契约，不是可强制执行的检查。
+${inline ? inStep(CONTEXT_GUIDANCE_RULES) : '   若响应包含 `context` 或 `operationGuidance`，读 `references/context-and-guidance.md` 并遵循它。'}
 
 4. **读取上下文文件**
 
-   读取实现指令输出中 \`contextFiles\` 下列出的每个文件路径。
+   ${inline ? '读取实现指令输出中 `contextFiles` 下列出的每个文件路径。' : '读取实现指令输出中 `contextFiles` 和 `trackingFiles` 下列出的每个文件。'}${commandOnly(`
    文件因使用的 schema 而异：
    - **spec-driven**：proposal、specs、design、tasks
    - 其他 schema：遵循 CLI 输出的 contextFiles
 
-   不要将 \`context\` 或 \`operationGuidance\` 逐字复制到实现文件或规划制品中，除非用户单独要求该内容。
+${inStep(CONTEXT_GUIDANCE_NO_COPY)}`)}
 
    准备实现时，在每次开始或恢复时、进行任何编辑之前执行一次：
    - 若 \`lifecycleError\` 存在：报告其 \`issues\` 和 \`fix\`，并在进行任何编辑前停止。
@@ -103,32 +181,35 @@ ${PROJECT_ROOT_GUARD}
 
 6. **实现任务（循环直至完成或受阻）**
 
-   对每个待处理任务：
+   对每个待处理任务：${inline ? `
    - 展示正在处理哪个任务
    - 进行所需的代码更改
    - 保持更改最小且聚焦
    - 编辑前，确认 \`sourcePath\` 和 \`line\` 返回位置的复选框仍与任务描述一致；若不一致，重新运行 apply 指令并使用刷新后的位置
    - 在返回的 \`sourcePath\` 和 \`line\` 位置标记任务完成：\`- [ ]\` → \`- [x]\`
    - 重新运行 apply 指令，确认该任务已完成且进度发生变化
-   - 继续下一个任务
+   - 继续下一个任务` : `
+   - 保持更改限于任务所要求的范围，并在每个任务完成后立即于其任务文件（\`trackingFiles\` 中的文件）勾选该任务，再开始下一个：\`- [ ]\` → \`- [x]\`
 
-   在这些重新运行中忽略 \`lifecycle\` 和 \`lifecycleError\`。生命周期动作仅来自步骤 3 的读取。
+   循环结束时，重新运行一次 apply 指令，并以该响应中的进度计数和 \`state\` 作为你所报告的内容，而非你自己的计数。`}
 
-   **暂停条件：**
-   - 任务不清晰 → 请求澄清
+   在这些重新运行中忽略 \`lifecycle\` 和 \`lifecycleError\`。${commandOnly(' 生命周期动作仅来自步骤 3 的读取。')}
+
+   **暂停条件：**${commandOnly(`
+   - 任务不清晰 → 请求澄清`)}
    - 实现揭示设计问题 → 建议更新产出物
-   - 任务需要超出 spec 和 tasks 描述的工作，或者你想删减、收窄、推迟或接受指定行为的例外来勉强适配 → 把新增的范围摆出来并询问；不要默默吸收
+   - 任务需要超出 spec 和 tasks 描述的工作，或者你想删减、收窄、推迟或接受指定行为的例外来勉强适配 → 把新增的范围摆出来并询问；不要默默吸收${commandOnly(`
    - 遇到错误或阻塞 → 报告并等待指导
-   - 用户中断
+   - 用户中断`)}
 
 7. **完成或暂停时，展示状态**
 
    展示：
    - 本次会话完成的任务
    - 总体进度："N/M 个任务已完成"
-   - 若全部完成（最新的 apply 响应在有任务跟踪的 schema 上为 \`state: "all_done"\`，或在无任务跟踪的 schema 上实现完成且未暂停）：报告完成，并建议在归档前根据情况进行审查或验证。然后，若步骤 3 中的 \`lifecycle.completed\` 存在，按照 \`lifecycle.handling\` 处理它一次。若 \`lifecycleError\` 存在，报告它并结束。
+   - 若全部完成（最新的 apply 响应在有任务跟踪的 schema 上为 \`state: "all_done"\`，或在无任务跟踪的 schema 上实现完成且未暂停）：报告完成，并建议在归档前根据情况进行审查或验证。然后，若步骤 3 中的 \`lifecycle.completed\` 存在，按照 \`lifecycle.handling\` 处理它一次。${commandOnly(' 若 `lifecycleError` 存在，报告它并结束。')}
    - 若暂停：解释原因并等待指导。不要处理 \`lifecycle.completed\`。
-
+${commandOnly(`
 **实现期间输出**
 
 \`\`\`
@@ -157,7 +238,8 @@ ${PROJECT_ROOT_GUARD}
 - [x] 任务 2
 ...
 
-所有跟踪的任务已完成。归档前请根据情况审查或验证该变更。 ${ARCHIVE_HANDOFF}
+所有跟踪的任务已完成。归档前请根据情况审查或验证该变更。
+ ${ARCHIVE_HANDOFF}
 \`\`\`
 
 **暂停时输出（遇到问题）**
@@ -179,25 +261,22 @@ ${PROJECT_ROOT_GUARD}
 
 你想怎么做？
 \`\`\`
-
-**护栏**
+`)}
+**护栏**${commandOnly(`
 - 持续完成任务直至完成或受阻
 - 开始前始终读取上下文文件（来自 apply 指令输出）
 - 若任务模糊，暂停并在实现前询问
 - 若实现揭示问题，暂停并建议更新制品
 - 保持代码更改最小且聚焦于每个任务
 - 完成每个任务后立即更新任务复选框
-- 使用每个任务的 sourcePath 和行号更新其确切的复选框
 - 在错误、阻塞或不明确的需求时暂停 - 不要猜测
-- 当任务需要超出 spec 描述的工作时，摆出新增的范围并暂停 - 绝不默默收窄、推迟或简化掉指定行为
-- 只有当任务的指定行为被完整实现时才将任务标记为 \`- [x]\`，而不是部分完成或推迟时
+- 当任务需要超出 spec 描述的工作时，摆出新增的范围并暂停 - 绝不默默收窄、推迟或简化掉指定行为`)}
+- 只有当任务的指定行为被完整实现时才将任务标记为 \`- [x]\`，而不是部分完成或推迟时${commandOnly(`
 - 使用 CLI 输出中的 contextFiles，不要假设特定文件名
-- 不要将 context 或 operation guidance 作为任务完成的证据
-- 应用相关的项目上下文；报告与控制工作流输入的冲突
-- 考虑每个 guidance 条目；解释任何不适用或冲突的建议
-- 不要将运行时 context 或 operation guidance 复制到实现文件或规划制品中
-- 保留 CLI 控制的 blocked/ready/all-done 行为和完成标准
-- 生命周期动作仅取自步骤 3 的读取，绝不取自 \`openspec-cn lifecycle actions\`
+- 使用每个任务的 sourcePath 和行号更新其确切的复选框
+${CONTEXT_GUIDANCE_GUARDRAILS}
+- 保留 CLI 控制的 blocked/ready/all-done 行为和完成标准`)}
+- 生命周期动作仅取自步骤 3 的读取，绝不取自 \`openspec-cn lifecycle actions\`${commandOnly(`
 - 在编辑前处理 \`lifecycle.before\` 一次，并在 Apply 完成实现时处理 \`lifecycle.completed\` 一次（在有任务跟踪的 schema 上为 \`state: "all_done"\`，或在无任务跟踪的 schema 上完成且未暂停后），绝不在受阻或暂停时处理
 - 某个动作要做什么（包括暂停等待输入）来自它自身的 \`instructions\`
 
@@ -206,14 +285,18 @@ ${PROJECT_ROOT_GUARD}
 此 skill 支持 "对变更的操作" 模型：
 
 - **可随时调用**：在所有产出物完成前（若存在任务）、部分实现后、与其他操作交错
-- **允许产出物更新**：若实现揭示设计问题，建议更新产出物 - 非阶段锁定，流畅工作`;
+- **允许产出物更新**：若实现揭示设计问题，建议更新产出物 - 非阶段锁定，流畅工作`)}`;
 }
 
 export function getApplyChangeSkillTemplate(): SkillTemplate {
   return {
     name: 'openspec-apply-change',
     description: '从 OpenSpec 变更中实现任务。当用户想开始实现、继续实现或处理任务时使用。也在用户说 "openspec apply"、"opsx apply" 或 "openspec implement" 时使用。',
-    instructions: getApplyInstructions(),
+    instructions: getApplyInstructions('skill'),
+    references: {
+      'context-and-guidance.md': CONTEXT_GUIDANCE_REFERENCE,
+      'project-recovery.md': APPLY_PROJECT_RECOVERY,
+    },
     license: 'MIT',
     compatibility: '需要 openspec-cn CLI。',
     metadata: { author: 'openspec', version: '1.0' },
@@ -226,6 +309,6 @@ export function getOpsxApplyCommandTemplate(): CommandTemplate {
     description: '从 OpenSpec 变更中实现任务（实验性）',
     category: 'Workflow',
     tags: ['workflow', 'artifacts', 'experimental'],
-    content: getApplyInstructions(),
+    content: getApplyInstructions('command'),
   };
 }

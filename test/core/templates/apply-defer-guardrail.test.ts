@@ -14,12 +14,16 @@ describe('apply instructions surface deferred scope (#1529)', () => {
   it('tells the agent to surface added scope rather than defer or simplify', () => {
     expect(instructions).toContain('把新增的范围摆出来并询问');
     expect(instructions).toContain('超出 spec 和 tasks 描述的工作');
-    expect(instructions).toMatch(/绝不默默收窄、推迟/);
+    expect(instructions).toContain('不要默默吸收');
+    // The command's guardrails spell out the same prohibition in full.
+    expect(getOpsxApplyCommandTemplate().content).toMatch(/绝不默默收窄、推迟/);
   });
 
   it('requires pausing, not just reporting and continuing', () => {
     // The agent must hand control back, not surface the scope and press on.
-    expect(instructions).toContain('摆出新增的范围并暂停');
+    expect(instructions).toContain('**暂停条件：**');
+    expect(instructions).toContain('若暂停：解释原因并等待指导');
+    expect(getOpsxApplyCommandTemplate().content).toContain('摆出新增的范围并暂停');
   });
 
   it('forbids marking a task complete when it is only partially done', () => {
